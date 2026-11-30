@@ -157,6 +157,7 @@
     "vitest": "^3.2.0"
   },
   "scripts": {
+    "coverage": "vitest run --coverage",
     "build": "node scripts/prepare.mjs",
     "prepare": "node scripts/prepare.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
