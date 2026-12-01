@@ -12,6 +12,18 @@ Standalone DeepSeek Harness plugin repository (`dsh-library`). Development follo
 - `src/events.ts` — the `library/inject` + `library/purge` `SessionEventMap` members (declaration merging), the payload types, and the adaptive append gate: known-vocabulary hosts get the events, `ignorable`-envelope builds get them with the marker, and envelope-less builds (0.1.1-rc.2, 0.1.2-rc.1, which fail closed on unknown event types at read) get no append.
 - `src/quality/` — the eight upstream ports as pure functions (see THIRD_PARTY_NOTICES): chunk-visual, diversity, lost-middle, relevance, few-shot, reference, citation, purge.
 
+## Commands
+
+Commands are declared in `package.json`; run them from the repository root.
+
+```sh
+pnpm run lint
+pnpm run typecheck && pnpm run typecheck:ci
+pnpm test
+pnpm run build
+pnpm run verify:self-contained && pnpm run verify:artifacts && pnpm run check:lockfile
+```
+
 ## Hard rules applied here
 
 - **Storage domain is the index.** All index state lives in the `dsh_library` domain (unit names allow `[a-z][a-z0-9_]*` only — hence the underscore, not the package hyphen). Record schemas are zod and validated at the durable boundary; `LibraryStore` never logs text or embeddings.
@@ -21,13 +33,17 @@ Standalone DeepSeek Harness plugin repository (`dsh-library`). Development follo
 - **Waterfall discipline.** This plugin registers no waterfall listeners today; if it ever does, allow/passthrough MUST call `next()` and only a deliberate deny/ask may short-circuit.
 - **Safety bounds are constants, not tunables.** The MMR candidate-pool cap and the fuzzy-ratio token caps are documented fixed bounds; every user-facing knob lives in `Config`.
 
-## Checks
+## Gate
 
 `pnpm run typecheck && pnpm run typecheck:ci && pnpm test && pnpm run build && pnpm run verify:self-contained && pnpm run verify:artifacts && pnpm run check:lockfile && pnpm pack`
 
 - `typecheck` resolves `@deepseek-ai/*` through tsconfig paths to the local harness checkout; `typecheck:ci` clears the paths and checks against the published `0.1.7-rc.2` types. Both must stay green.
 - Tests run against the REAL stack: storage hub + JSON backend + storage domain, real `ToolRuntime`/`Commands`/`Session`, and a real local filesystem over a per-test mkdtemp sandbox.
 - `tests/composition.spec.ts` drives `scripts/loader-runner.mjs` in a child process. `cordis-plugin-loader` 1.0.6 no longer makes `loader.await()` reject when a row's `apply` threw (`Entry._reload()` swallows the throw into `fiber._error` in the same turn it resolves `fiber.inertia`), so the runner re-awaits every `FAILED` row — `Fiber.await()` still rethrows the stored error — and rethrows the first failure. Without that walk the invalid-config and default-export negatives are judged on the downstream symptom ("tool is missing from the tools registry") instead of the cause. The two reports are mutually exclusive — the rethrow precedes the registry check — and the suite asserts exactly that, so a symptom-only stderr fails. `DSH_LOADER_RUNNER_NO_RETHROW=1` disables the walk for re-measurement only.
+
+## Release
+
+Tag `v<x.y.z>` to trigger `.github/workflows/release.yml`: it re-runs the gate, publishes to npm with provenance, and creates the GitHub Release from `CHANGELOG.md`. Never tag a version already on the registry.
 
 ## Docs
 
