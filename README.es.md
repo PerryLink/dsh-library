@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-library-hero-en-dark.webp">
-  <img src="docs/assets/dsh-library-hero-en-light.webp" width="100%" alt="Banner de dsh-library: a la izquierda el nombre del plugin y dos líneas de valor; a la derecha la cinta de ingesta (spec.md troceado en 4 chunks con embedding hash de 256 dimensiones), la página de resultados marcada [1]…[8] con los dos mejores fijados al principio y al final, y las dos sondas de citas y de eliminación">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-en-light.webp" width="100%" alt="Banner de dsh-library: a la izquierda el nombre del plugin y dos líneas de valor; a la derecha la cinta de ingesta (spec.md troceado en 4 chunks con embedding hash de 256 dimensiones), la página de resultados marcada [1]…[8] con los dos mejores fijados al principio y al final, y las dos sondas de citas y de eliminación">
 </picture>
 
 # dsh-library
@@ -41,11 +41,11 @@ dsh plugin --profile <name> add dsh-library
 `dsh-library` convierte tus documentos md/txt en una base de conocimiento local que tu agente puede consultar. `library_add` lee un documento por ruta, lo trocea con una ventana deslizante y lo escribe en el dominio de almacenamiento `dsh_library` del host; `library_search` combina puntuación semántica y por palabras clave, re-ranking por diversidad de máxima relevancia marginal, filtrado por relevancia y evitación del lost-in-the-middle para devolver una página de resultados marcada con fuentes `[n]`. Las citas se comprueban una a una con `library_cite_check`, y las eliminaciones se vuelven a sondear en busca de residuos con la verificación de purga de `library_remove`. Cero descargas de modelos y cero peticiones de red por defecto: la puntuación es hash determinista y matemática de tokens.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-library-flow-v5-dark.svg">
-  <img src="docs/assets/dsh-library-flow-v5-light.svg" width="100%" alt="Estructura de dsh-library: una barra central con el dominio de almacenamiento dsh_library (documents / chunks / purges); la banda de ingesta, encima, lleva una ruta por el control de tamaño, los chunks de ventana deslizante y el embedder hasta ese dominio; la banda de recuperación, debajo, mete la consulta y los chunks de ese mismo dominio en puntuación híbrida, re-rank MMR, filtro de relevancia y fijado de cabeza y cola hasta producir la página con marcadores [n]; fuera de la página, dos sondas verifican citas y eliminaciones">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-dark.svg">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-light.svg" width="100%" alt="Estructura de dsh-library: una barra central con el dominio de almacenamiento dsh_library (documents / chunks / purges); la banda de ingesta, encima, lleva una ruta por el control de tamaño, los chunks de ventana deslizante y el embedder hasta ese dominio; la banda de recuperación, debajo, mete la consulta y los chunks de ese mismo dominio en puntuación híbrida, re-rank MMR, filtro de relevancia y fijado de cabeza y cola hasta producir la página con marcadores [n]; fuera de la página, dos sondas verifican citas y eliminaciones">
 </picture>
 
-![dsh-library: ejecución real de terminal](docs/assets/dsh-library-demo.gif)
+![dsh-library: ejecución real de terminal](https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-demo.gif)
 
 *Repetición animada de una ejecución real registrada en este repositorio.*
 

@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-library-hero-en-dark.webp">
-  <img src="docs/assets/dsh-library-hero-en-light.webp" width="100%" alt="Banner do dsh-library: à esquerda o nome do plugin e duas linhas de valor; à direita a faixa de ingestão (spec.md fatiado em 4 chunks com embedding hash de 256 dimensões), a página de resultados marcada [1]…[8] com os dois melhores fixados no início e no fim, e as duas sondas de citação e de remoção">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-en-light.webp" width="100%" alt="Banner do dsh-library: à esquerda o nome do plugin e duas linhas de valor; à direita a faixa de ingestão (spec.md fatiado em 4 chunks com embedding hash de 256 dimensões), a página de resultados marcada [1]…[8] com os dois melhores fixados no início e no fim, e as duas sondas de citação e de remoção">
 </picture>
 
 # dsh-library
@@ -41,11 +41,11 @@ dsh plugin --profile <name> add dsh-library
 O `dsh-library` transforma seus documentos md/txt em uma base de conhecimento local que seu agente pode consultar. O `library_add` lê um documento por caminho, fatia com janela deslizante e grava no domínio de armazenamento `dsh_library` do host; o `library_search` combina pontuação semântica e por palavras-chave, re-ranking por diversidade de máxima relevância marginal, filtragem por relevância e evitação do lost-in-the-middle para devolver uma página de resultados marcada com fontes `[n]`. As citações são conferidas uma a uma com o `library_cite_check`, e as remoções são sondadas em busca de resíduos pela verificação de expurgo do `library_remove`. Zero downloads de modelos e zero requisições de rede por padrão: a pontuação é hash determinístico e matemática de tokens.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-library-flow-v5-dark.svg">
-  <img src="docs/assets/dsh-library-flow-v5-light.svg" width="100%" alt="Estrutura do dsh-library: uma barra central com o domínio de armazenamento dsh_library (documents / chunks / purges); a faixa de ingestão, acima, leva um caminho pelo limite de tamanho, pelos chunks de janela deslizante e pelo embedder até esse domínio; a faixa de recuperação, abaixo, coloca a consulta e os chunks desse mesmo domínio em pontuação híbrida, re-rank MMR, filtro de relevância e fixação de início e fim até produzir a página com marcadores [n]; fora da página, duas sondas verificam citações e remoções">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-dark.svg">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-light.svg" width="100%" alt="Estrutura do dsh-library: uma barra central com o domínio de armazenamento dsh_library (documents / chunks / purges); a faixa de ingestão, acima, leva um caminho pelo limite de tamanho, pelos chunks de janela deslizante e pelo embedder até esse domínio; a faixa de recuperação, abaixo, coloca a consulta e os chunks desse mesmo domínio em pontuação híbrida, re-rank MMR, filtro de relevância e fixação de início e fim até produzir a página com marcadores [n]; fora da página, duas sondas verificam citações e remoções">
 </picture>
 
-![dsh-library: execução real de terminal](docs/assets/dsh-library-demo.gif)
+![dsh-library: execução real de terminal](https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-demo.gif)
 
 *Repetição animada de uma execução real registrada neste repositório.*
 

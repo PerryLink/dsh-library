@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-library-hero-zh-dark.webp">
-  <img src="docs/assets/dsh-library-hero-zh-light.webp" width="100%" alt="dsh-library 配图：左列是插件名与两行价值句；右侧从进库带开始——spec.md 切成 4 片、256 维哈希嵌入——下面是带 [1]…[8] 标记的命中页（最强两片钉在首尾），最后是引用与清除两条探针">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-zh-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-zh-light.webp" width="100%" alt="dsh-library 配图：左列是插件名与两行价值句；右侧从进库带开始——spec.md 切成 4 片、256 维哈希嵌入——下面是带 [1]…[8] 标记的命中页（最强两片钉在首尾），最后是引用与清除两条探针">
 </picture>
 
 # dsh-library
@@ -40,15 +40,15 @@ dsh plugin --profile <name> add dsh-library
 
 ## 它是什么
 
-![dsh-library 真实终端运行](docs/assets/dsh-library-demo.gif)
+![dsh-library 真实终端运行](https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-demo.gif)
 
 *本仓库一次真实运行的动图回放。*
 
 `dsh-library` 把你的 md/txt 文档变成 agent 可查询的本地知识库。`library_add` 按路径读入文档、做滑窗切片并写入宿主的 `dsh_library` 存储域，内容 + 嵌入器 + 分块参数都没变时直接复用索引（零嵌入调用）；`library_search` 用语义 + 关键词混合打分、MMR 多样性重排、相关性过滤与中段规避，返回带 `[n]` 来源标记的结果页。引用可以用 `library_cite_check` 逐条核验，删除可以用 `library_remove` 的清除验证探针复查残留。默认零模型下载、零网络请求——打分是确定性哈希与词法数学。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-library-flow-v5-dark.svg">
-  <img src="docs/assets/dsh-library-flow-v5-light.svg" width="100%" alt="dsh-library 结构图：中间一条 dsh_library 存储域横条（documents / chunks / purges 三单元）；上带写入——路径门禁、滑窗切片、嵌入后写进存储域；下带检索——查询与同一存储域的切片一起进入混合打分、MMR 重排、相关性过滤、钉首尾，得到带 [n] 的结果页；页外两条探针分别核验引用与清除">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-dark.svg">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-light.svg" width="100%" alt="dsh-library 结构图：中间一条 dsh_library 存储域横条（documents / chunks / purges 三单元）；上带写入——路径门禁、滑窗切片、嵌入后写进存储域；下带检索——查询与同一存储域的切片一起进入混合打分、MMR 重排、相关性过滤、钉首尾，得到带 [n] 的结果页；页外两条探针分别核验引用与清除">
 </picture>
 
 ## 三步上手

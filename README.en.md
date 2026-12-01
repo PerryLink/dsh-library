@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-library-hero-en-dark.webp">
-  <img src="docs/assets/dsh-library-hero-en-light.webp" width="100%" alt="dsh-library banner: the plugin name and two value lines on the left; on the right the ingest ribbon (spec.md sliced into 4 chunks with a 256-d hash embedding), the hit page marked [1]…[8] with the strongest two pinned to head and tail, and the two probes for citations and removals">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-en-light.webp" width="100%" alt="dsh-library banner: the plugin name and two value lines on the left; on the right the ingest ribbon (spec.md sliced into 4 chunks with a 256-d hash embedding), the hit page marked [1]…[8] with the strongest two pinned to head and tail, and the two probes for citations and removals">
 </picture>
 
 # dsh-library
@@ -43,8 +43,8 @@ dsh plugin --profile <name> add dsh-library
 `dsh-library` turns your md/txt documents into a local knowledge base your agent can query. `library_add` reads a document by path, chunks it with a sliding window, and writes it into the host's `dsh_library` storage domain; `library_search` combines semantic and keyword scoring, maximal-marginal-relevance diversity re-ranking, relevance filtering, and lost-in-the-middle avoidance to return a result page marked with `[n]` sources. Citations can be checked one by one with `library_cite_check`, and deletions are re-probed for residue by `library_remove`'s purge verification. Zero model downloads and zero network requests by default — scoring is deterministic hashing and token math.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-library-flow-v5-dark.svg">
-  <img src="docs/assets/dsh-library-flow-v5-light.svg" width="100%" alt="dsh-library structure: one dsh_library storage-domain bar in the middle (documents / chunks / purges); the ingest band above it takes a path through the file gate, sliding-window chunks and the embedder into that domain; the retrieval band below it feeds the query and the same domain's chunks into hybrid scoring, MMR re-rank, relevance filtering and head/tail pinning to produce the [n]-marked page; two probes outside the page verify citations and removals">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-dark.svg">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-light.svg" width="100%" alt="dsh-library structure: one dsh_library storage-domain bar in the middle (documents / chunks / purges); the ingest band above it takes a path through the file gate, sliding-window chunks and the embedder into that domain; the retrieval band below it feeds the query and the same domain's chunks into hybrid scoring, MMR re-rank, relevance filtering and head/tail pinning to produce the [n]-marked page; two probes outside the page verify citations and removals">
 </picture>
 
 ## Three-step setup
@@ -109,7 +109,7 @@ Every PerryLink plugin is listed in the built-in DSH Desktop market: **Market �
 
 ### Examples
 
-![dsh-library: real terminal run](docs/assets/dsh-library-demo.gif)
+![dsh-library: real terminal run](https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-demo.gif)
 
 *Animated replay of a real run recorded in this repository.*
 
