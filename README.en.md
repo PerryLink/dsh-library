@@ -7,7 +7,7 @@
 
 # dsh-library
 
-Current version `0.3.3`.
+Current version `0.3.4`.
 
 **Turn your local md/txt documents into a citable, verifiable retrieval library.**
 

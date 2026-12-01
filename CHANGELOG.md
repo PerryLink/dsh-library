@@ -89,6 +89,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-01
+
+### Fixed
+
+- **`library_search` no longer re-ranks the whole candidate pool.** The MMR
+  diversity pass always selected `min(candidates, 500)` entries and only then
+  cut the list to the requested `topK`; on a ~900-chunk library that is ~70M
+  `cosine()` calls per search (about a minute), and `library_diagnose` — five
+  searches in one tool call — overran the tool-call deadline and aborted the
+  turn. The pass now selects `min(candidates, 500, max(1, topK))`, so its cost
+  is bounded by the number of results actually returned. The returned ranking
+  is unchanged: MMR selects greedily one entry at a time, so a shorter pass has
+  the same prefix as the former 500-entry pass.
+
+
 ## [0.3.3] - 2026-11-22
 
 ### Changed

@@ -516,7 +516,7 @@ export class LibraryStore {
         similarityTo: other => cosine(candidate.chunk.embedding, (other as unknown as { chunk: ChunkRecord }).chunk.embedding),
       })),
       this.config.search.diversityLambda,
-      Math.min(candidates.length, MAX_CANDIDATE_BOUND),
+      Math.min(candidates.length, MAX_CANDIDATE_BOUND, Math.max(1, k)),
     )
     const filtered = reranked
       .filter(entry => entry.relevance >= this.config.search.minRelevance)
