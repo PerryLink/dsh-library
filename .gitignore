@@ -3,3 +3,4 @@ lib/
 *.tgz
 upstream/
 coverage/
+.tmp/
