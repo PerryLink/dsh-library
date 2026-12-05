@@ -14,9 +14,10 @@
  * @module dsh-library
  */
 
-import { Context as CordisContext } from '@deepseek-ai/cordis'
 import type { Context } from '@deepseek-ai/cordis'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import { checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { Session } from '@deepseek-ai/dsh-session-store'
 import type {} from '@deepseek-ai/dsh-commands'
 import type { CommandInvocation } from '@deepseek-ai/dsh-commands'
 import { defineDomain, type Domain, type KvTable } from '@deepseek-ai/dsh-storage-domain'
@@ -683,14 +684,10 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // mount fail, and a wrong "supported" verdict would write unmarked events
   // into real logs.
   try {
-    const probeContext = new CordisContext()
-    const probeFiber = await probeContext.plugin(SessionStore)
-    try {
-      const probeSession = probeContext.sessions.create(SessionId('dsh-library-marker-probe'))
-      adoptMarkerSupport(await probeMarkerSupport(() => probeSession))
-    } finally {
-      await probeFiber.dispose()
-    }
+    const probeId = SessionId('dsh-library-marker-probe')
+    const probeData = new ArraySessionData(checkSessionLog(probeId, undefined, undefined, undefined, 'snapshot'))
+    const probeSession = Session.fromData(probeData, { mode: 'create' })
+    adoptMarkerSupport(await probeMarkerSupport(() => probeSession))
   } catch {
     adoptMarkerSupport('unsupported')
   }

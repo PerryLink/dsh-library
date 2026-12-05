@@ -14,13 +14,15 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import { MessageId } from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionId, type Session } from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, checkSessionLog, SessionId, type Session } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
 import * as StorageJson from '@deepseek-ai/dsh-storage-json'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { CallId } from './call-id.ts'
 
 /** Everything a mounted harness hands back to a test. */
@@ -34,6 +36,21 @@ export interface Harness {
 }
 
 let harnessCounter = 0
+
+/**
+ * R6: construct an array-backed session directly and publish it through the
+ * store. Keeps the old `ctx.sessions.create` synchronous contract and the
+ * `session/created` announcement without requiring a session-data provider.
+ */
+function createLiveSession(ctx: Context, id: SessionId): Session {
+  const data = new ArraySessionData(checkSessionLog(id, buildSessionHeader(id), undefined, undefined, 'snapshot'))
+  const session = ctx.sessions.prepare(data, { mode: 'create' })
+  ctx.effect(function* () {
+    yield ctx.sessions.enter(session)
+    ctx.sessions.announce(session)
+  }, 'test: createLiveSession')
+  return session
+}
 
 /** Build a structurally complete fake agent over a real session. */
 function makeAgent(session: Session): Agent {
@@ -66,12 +83,12 @@ export async function mountHarness(config: Record<string, unknown> = {}): Promis
   await ctx.plugin(CommandRuntime)
   await ctx.plugin(LocalFileSystem, { cwd: sandbox })
   await ctx.plugin(SessionStore)
-  const session = ctx.sessions.create(SessionId(`dsh-library-harness-${harnessCounter}`))
+  const session = createLiveSession(ctx, SessionId(`dsh-library-harness-${harnessCounter}`))
   session.append('turn/start', { turn: 1 })
   ctx.provide('systemPrompt', { tools: () => () => undefined, section: () => () => undefined } as never)
   await ctx.plugin(ToolRuntime)
-  // 0.2.2: raw batch execution lives behind a pluggable executor.
-  await ctx.plugin(NativeToolExecutor as unknown as import('@deepseek-ai/cordis').Plugin)
+  // 0.2.3: tools dispatch through a selected native root registry.
+  await ctx.plugin(NativeToolRegistry as unknown as import('@deepseek-ai/cordis').Plugin)
 
   const plugin = await import('../src/index.ts')
   const pluginFiber = await ctx.plugin(plugin as unknown as import('@deepseek-ai/cordis').Plugin, config)

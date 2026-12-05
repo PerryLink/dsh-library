@@ -17,7 +17,8 @@
 import { Context } from '@deepseek-ai/cordis'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
-import { SessionId } from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -55,14 +56,20 @@ try {
   await rethrowFirstFailedRow()
 
   // Authoritative registries carry the plugin's contributions.
-  const schemas = ctx.tools.schemas()
+  const schemas = ctx.tools.getAll()
   const names = schemas.map(schema => schema.name)
   for (const expected of ['library_add', 'library_remove', 'library_list', 'library_search', 'library_cite_check', 'library_diagnose']) {
     if (!names.includes(expected)) {
       throw new Error(`Loader composition: ${expected} tool is missing from the tools registry`)
     }
   }
-  const session = ctx.sessions.create(SessionId('dsh-library-loader-runner'))
+  const sessionId = SessionId('dsh-library-loader-runner')
+  const sessionData = new ArraySessionData(checkSessionLog(sessionId, buildSessionHeader(sessionId), undefined, undefined, 'snapshot'))
+  const session = ctx.sessions.prepare(sessionData, { mode: 'create' })
+  ctx.effect(function* () {
+    yield ctx.sessions.enter(session)
+    ctx.sessions.announce(session)
+  }, 'loader-runner: createLiveSession')
   const agent = /** @type {any} */ ({
     id: session.id,
     options: { provider: 'deepseek', model: 'demo-model' },

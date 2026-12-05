@@ -67,7 +67,7 @@ describe('tool three interfaces', () => {
     const harness = await mountHarness()
     try {
       // Model-visible schema.
-      const schema = harness.ctx.tools.schemas().find(entry => entry.name === 'library_search')
+      const schema = harness.ctx.tools.getAll().find(entry => entry.name === 'library_search')
       expect(schema).toBeDefined()
       expect(schema?.parameters).toEqual(expect.objectContaining({
         type: 'object',
