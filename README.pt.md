@@ -7,7 +7,7 @@
 
 # dsh-library
 
-**Transforme seus documentos md/txt locais em uma biblioteca de recuperação citável e verificável.**
+**Transforme seus documentos locais Markdown, de texto, PDF e Word em uma biblioteca de recuperação citável e verificável.**
 
 Uma base de conhecimento local de documentos para DeepSeek Harness: importe por caminho, fatie com janela deslizante, incruste localmente e obtenha resultados de busca híbrida cujas citações, `[n]` — e cujas remoções — podem ser conferidas.
 
@@ -40,7 +40,9 @@ dsh plugin --profile <name> add dsh-library
 
 ## O que é
 
-O `dsh-library` transforma seus documentos md/txt em uma base de conhecimento local que seu agente pode consultar. O `library_add` lê um documento por caminho, fatia com janela deslizante e grava no domínio de armazenamento `dsh_library` do host; o `library_search` combina pontuação semântica e por palavras-chave, re-ranking por diversidade de máxima relevância marginal, filtragem por relevância e evitação do lost-in-the-middle para devolver uma página de resultados marcada com fontes `[n]`. As citações são conferidas uma a uma com o `library_cite_check`, e as remoções são sondadas em busca de resíduos pela verificação de expurgo do `library_remove`. Zero downloads de modelos e zero requisições de rede por padrão: a pontuação é hash determinístico e matemática de tokens.
+O `dsh-library` transforma seus documentos Markdown, de texto, PDF e Word em uma base de conhecimento local que seu agente pode consultar. O `library_add` lê um documento por caminho (extraindo o texto primeiro para PDF/docx), fatia com janela deslizante e grava no domínio de armazenamento `dsh_library` do host; o `library_search` combina pontuação semântica e por palavras-chave, re-ranking por diversidade de máxima relevância marginal, filtragem por relevância e evitação do lost-in-the-middle para devolver uma página de resultados marcada com fontes `[n]`. As citações são conferidas uma a uma com o `library_cite_check`, e as remoções são sondadas em busca de resíduos pela verificação de expurgo do `library_remove`. Zero downloads de modelos e zero requisições de rede por padrão: a pontuação é hash determinístico e matemática de tokens.
+
+Formatos aceitos (as extensões não diferenciam maiúsculas de minúsculas): Markdown / texto simples (`.md`, `.txt`), PDF (`.pdf`) e Word (`.docx`). Se a extração falhar ou não produzir texto, o `library_add` falha explicitamente e nunca indexa um documento vazio.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-dark.svg">
@@ -91,7 +93,7 @@ Todos os plugins do PerryLink podem ser explorados no mercado embutido do DSH De
 
 ## Capacidades principais
 
-O `dsh-library` transforma documentos md/txt locais em uma base de conhecimento consultável com um pipeline de qualidade em que seu agente pode confiar:
+O `dsh-library` transforma documentos locais Markdown, de texto, PDF e Word em uma base de conhecimento consultável com um pipeline de qualidade em que seu agente pode confiar:
 
 - **`library_add` / `library_remove` / `library_list`** — importa um documento por caminho (fatiado e incrustado), remove um com **verificação de expurgo** (as assinaturas do conteúdo removido são sondadas contra o índice restante e qualquer resíduo é reportado) e lista os metadados dos documentos.
 - **`library_search`** — ranking híbrido semântico + palavras-chave, re-ranking por diversidade de máxima relevância marginal, filtragem por relevância e **evitação do lost-in-the-middle** (os chunks mais fortes fixados na cabeça e na cauda). Com `inject: true` a página de resultados é injetada no agente que chama; cada resultado carrega um marcador `[n]` e a injeção é reconstruível a partir do evento de sessão `library/inject` (condicionado pelo host; ver Permissões e dados).
@@ -103,7 +105,7 @@ O `dsh-library` transforma documentos md/txt locais em uma base de conhecimento 
 
 | Ferramenta | Notas |
 |---|---|
-| `library_add` | `{ path, library, name? }` → id do documento; leitura pelo serviço de arquivos do harness |
+| `library_add` | `{ path, library, name? }` → id do documento; aceita `.md`/`.txt`/`.pdf`/`.docx` pelo serviço de arquivos do harness |
 | `library_remove` | `{ library, documentId }` → resumo da remoção + veredicto de expurgo (resíduo reportado) |
 | `library_list` | `{ library? }` → metadados dos documentos (nunca texto) |
 | `library_search` | `{ query, library, topK?, inject? }` → resultados ordenados com marcadores `[n]`; `inject: true` semeia o agente chamador |
@@ -272,7 +274,7 @@ O caminho padrão não faz chamadas a modelos nem requisições de rede; o custo
 
 - **Embeddings de grau lexical.** O embedder hash integrado pontua similaridade superficial, não significado; a qualidade de recuperação em paráfrases é menor que com um modelo real — configure `embedding.command` (qualquer embedder de subprocesso) ou `embedding.provider: ollama` (um modelo de embedding Ollama local) para semântica mais forte.
 - **Modelo de citação local.** O `library_cite_check` valida contra a página de resultados (a numeração `[n]`), não contra nomes de fonte livres; a pontuação difusa é uma razão parcial de sequências de tokens limitada.
-- **Sem pipeline de ingestão.** Os documentos devem ser importados por caminho (`md`/`txt`); a extração de PDF/docx fica fora da v0.1.0.
+- **Sem OCR.** PDF/docx são convertidos em texto na importação; PDFs digitalizados ou só de imagem (sem camada de texto) falham com um erro explícito. O formato binário antigo `.doc` não é aceito — salve como `.docx` primeiro.
 - **Eventos de auditoria condicionados pelo host.** `library/inject` / `library/purge` só são gravados em harnesses que podem carregá-los (veja Permissões e dados); na linha publicada `0.1.2-rc.1` (como nas linhas sem envelope anteriores) eles não são gravados, e cada fato continua reconstruível a partir do registro de chamada/resultado da ferramenta.
 
 ## Compatibilidade

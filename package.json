@@ -1,6 +1,6 @@
 {
   "name": "dsh-library",
-  "version": "0.3.6",
+  "version": "0.4.0",
   "description": "Local document knowledge base for DeepSeek Harness: library_add/remove/list, hybrid semantic+keyword library_search with diversity re-ranking, relevance filtering and lost-in-the-middle avoidance, citation-aware injection, library_cite_check and library_diagnose —SQLite-backed index via the storage domain, local embedding, zero model downloads",
   "repository": {
     "type": "git",
@@ -128,6 +128,8 @@
     "@deepseek-ai/schemastery": "^3.18.5 || ~3.20.0-alpha.3"
   },
   "dependencies": {
+    "mammoth": "1.13.1",
+    "pdfjs-dist": "6.5.438",
     "zod": "4.6.6"
   },
   "devDependencies": {

@@ -7,9 +7,9 @@
 
 # dsh-library
 
-当前版本 `0.3.5`。
+当前版本 `0.4.0`。
 
-**把本地 md/txt 文档变成带引用编号、可逐条核验的检索库。**
+**把本地 Markdown、纯文本、PDF 与 Word 文档变成带引用编号、可逐条核验的检索库。**
 
 面向 DeepSeek Harness 的本地文档知识库：按路径导入、滑窗切片、本地嵌入，混合检索返回带、`[n]` 标记的结果页，引用和删除都有可验证的落点。
 
@@ -44,7 +44,9 @@ dsh plugin --profile <name> add dsh-library
 
 *本仓库一次真实运行的动图回放。*
 
-`dsh-library` 把你的 md/txt 文档变成 agent 可查询的本地知识库。`library_add` 按路径读入文档、做滑窗切片并写入宿主的 `dsh_library` 存储域，内容 + 嵌入器 + 分块参数都没变时直接复用索引（零嵌入调用）；`library_search` 用语义 + 关键词混合打分、MMR 多样性重排、相关性过滤与中段规避，返回带 `[n]` 来源标记的结果页。引用可以用 `library_cite_check` 逐条核验，删除可以用 `library_remove` 的清除验证探针复查残留。默认零模型下载、零网络请求——打分是确定性哈希与词法数学。
+`dsh-library` 把你的 Markdown、纯文本、PDF 与 Word 文档变成 agent 可查询的本地知识库。`library_add` 按路径读入文档（PDF/docx 先抽取文本）、做滑窗切片并写入宿主的 `dsh_library` 存储域，内容 + 嵌入器 + 分块参数都没变时直接复用索引（零嵌入调用）；`library_search` 用语义 + 关键词混合打分、MMR 多样性重排、相关性过滤与中段规避，返回带 `[n]` 来源标记的结果页。引用可以用 `library_cite_check` 逐条核验，删除可以用 `library_remove` 的清除验证探针复查残留。默认零模型下载、零网络请求——打分是确定性哈希与词法数学。
+
+支持格式（扩展名不区分大小写）：Markdown / 纯文本（`.md`、`.txt`）、PDF（`.pdf`）、Word（`.docx`）。抽取失败或抽不出文本时 `library_add` 显式报错，绝不把空文档写入索引。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-dark.svg">
@@ -91,7 +93,7 @@ dsh plugin --profile <name> add dsh-library
 
 ## 核心能力
 
-`dsh-library` 把本地 md/txt 文档变成可查询的知识库，并带一套 agent 可以核验的质量管线：
+`dsh-library` 把本地 Markdown、纯文本、PDF 与 Word 文档变成可查询的知识库，并带一套 agent 可以核验的质量管线：
 
 - **`library_add` / `library_remove` / `library_list`** —— 按路径导入文档（分块 + 嵌入）、删除文档并做**清除验证**（用被删内容的签名探测剩余索引，残留即报告）、列出文档元数据。
 - **`library_search`** —— **BM25 + 语义倒数排名融合**（默认；`search.fusion: weighted` 保留旧 hybridWeight），可审计的**中英查询桥**，最大边际相关多样性重排、相关性过滤与**中段丢失规避**（最强切片钉在首尾）。`inject: true` 时结果页注入调用 agent；每条命中带 `[n]` 来源标记，注入可从 `library/inject` 会话事件重建（受宿主门控，见「权限与数据」）。
@@ -103,7 +105,7 @@ dsh plugin --profile <name> add dsh-library
 
 | 工具 | 说明 |
 |---|---|
-| `library_add` | `{ path, library, name? }` → 文档 id；文件经 harness 文件系统服务读取 |
+| `library_add` | `{ path, library, name? }` → 文档 id；支持 `.md`/`.txt`/`.pdf`/`.docx`，文件经 harness 文件系统服务读取 |
 | `library_remove` | `{ library, documentId }` → 删除摘要 + 清除判定（残留即报告） |
 | `library_list` | `{ library? }` → 文档元数据（绝不含正文） |
 | `library_search` | `{ query, library, topK?, inject? }` → 带 `[n]` 标记的排序命中；`inject: true` 注入调用 agent |
@@ -272,7 +274,7 @@ profile patch 覆盖示例：
 
 - **词法级嵌入。** 内置哈希嵌入打分的是表面相似而非语义；对改写表达的检索质量低于真实嵌入模型——配置 `embedding.command`（任意子进程嵌入）或 `embedding.provider: ollama`（本地 Ollama 嵌入模型）可获得更强语义。
 - **本地引用模型。** `library_cite_check` 针对搜索结果页（`[n]` 编号）验证，不支持自由形式的来源名；模糊分数是有界的词序列部分匹配率。
-- **无摄取管线。** 文档须按路径导入（`md`/`txt`）；PDF/docx 抽取不在当前范围。
+- **不做 OCR。** PDF/docx 在导入时抽取文本；扫描件或纯图片 PDF（无文本层）抽不出文字，会以明确错误失败。旧版二进制 `.doc` 不受支持，请先另存为 `.docx`。
 - **宿主门控的审计事件。** `library/inject` / `library/purge` 只在能承载它们的宿主上写入（见「权限与数据」）；在已发布的 `0.1.2-rc.1` 线上（与更早的无信封线一样）不写入，所有事实仍可从工具调用/结果日志重建。
 
 ## 兼容性

@@ -7,9 +7,9 @@
 
 # dsh-library
 
-Current version `0.3.5`.
+Current version `0.4.0`.
 
-**Turn your local md/txt documents into a citable, verifiable retrieval library.**
+**Turn your local Markdown, text, PDF, and Word documents into a citable, verifiable retrieval library.**
 
 A local document knowledge base for DeepSeek Harness: import by path, chunk with a sliding window, embed locally, and get hybrid search results whose, `[n]` citations — and deletions — can be checked.
 
@@ -40,7 +40,9 @@ dsh plugin --profile <name> add dsh-library
 
 ## What it is
 
-`dsh-library` turns your md/txt documents into a local knowledge base your agent can query. `library_add` reads a document by path, chunks it with a sliding window, and writes it into the host's `dsh_library` storage domain; `library_search` combines semantic and keyword scoring, maximal-marginal-relevance diversity re-ranking, relevance filtering, and lost-in-the-middle avoidance to return a result page marked with `[n]` sources. Citations can be checked one by one with `library_cite_check`, and deletions are re-probed for residue by `library_remove`'s purge verification. Zero model downloads and zero network requests by default — scoring is deterministic hashing and token math.
+`dsh-library` turns your Markdown, text, PDF, and Word documents into a local knowledge base your agent can query. `library_add` reads a document by path (extracting text first for PDF/docx), chunks it with a sliding window, and writes it into the host's `dsh_library` storage domain; `library_search` combines semantic and keyword scoring, maximal-marginal-relevance diversity re-ranking, relevance filtering, and lost-in-the-middle avoidance to return a result page marked with `[n]` sources. Citations can be checked one by one with `library_cite_check`, and deletions are re-probed for residue by `library_remove`'s purge verification. Zero model downloads and zero network requests by default — scoring is deterministic hashing and token math.
+
+Supported formats (extensions are case-insensitive): Markdown / plain text (`.md`, `.txt`), PDF (`.pdf`), and Word (`.docx`). A failed or empty extraction makes `library_add` fail explicitly; it never indexes a blank document.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-dark.svg">
@@ -87,7 +89,7 @@ Every PerryLink plugin is listed in the built-in DSH Desktop market: **Market �
 
 ## Core capabilities
 
-`dsh-library` turns local md/txt documents into a queryable knowledge base with a quality pipeline your agent can trust:
+`dsh-library` turns local Markdown, text, PDF, and Word documents into a queryable knowledge base with a quality pipeline your agent can trust:
 
 - **`library_add` / `library_remove` / `library_list`** — import a document by path (chunked and embedded), remove one with **purge verification** (signatures of the removed content are probed against the remaining index and any residue is reported), and list document metadata.
 - **`library_search`** — **BM25 + semantic reciprocal-rank fusion** (default; `search.fusion: weighted` keeps the legacy hybrid weight), an auditable **Chinese↔English query bridge**, maximal-marginal-relevance diversity re-rank, relevance filtering, and **lost-in-the-middle avoidance** (strongest chunks pinned to head and tail). With `inject: true` the result page is injected into the calling agent; every hit carries a `[n]` source marker and the injection is reconstructable from the `library/inject` session event (host-gated; see Permissions & data).
@@ -99,7 +101,7 @@ Every PerryLink plugin is listed in the built-in DSH Desktop market: **Market �
 
 | Tool | Notes |
 |---|---|
-| `library_add` | `{ path, library, name? }` → document id; file read through the harness filesystem service |
+| `library_add` | `{ path, library, name? }` → document id; accepts `.md`/`.txt`/`.pdf`/`.docx` through the harness filesystem service |
 | `library_remove` | `{ library, documentId }` → removal summary + purge verdict (residue reported) |
 | `library_list` | `{ library? }` → document metadata (never text) |
 | `library_search` | `{ query, library, topK?, inject? }` → ranked hits with `[n]` markers; `inject: true` seeds the calling agent |
@@ -273,7 +275,7 @@ The default path makes no model calls and no network requests; the cost is one s
 - **Lexical-grade default embeddings.** The built-in hash embedder scores surface similarity, not meaning; configure `embedding.preset: openai` (or `ollama`/`command`) for a real model. BM25 covers exact terms even with the hash default.
 - **Small bilingual dictionary.** The query bridge is deliberately tiny and auditable; unknown terms are not translated.
 - **Local citation model.** `library_cite_check` validates against the search result page (the `[n]` numbering), not against free-form source names; the fuzzy score is a bounded token-sequence partial ratio.
-- **No ingestion pipeline.** Documents must be imported by path (`md`/`txt`); PDF/docx extraction is out of scope for v0.1.0.
+- **No OCR.** PDF/docx are text-extracted at import; scanned or image-only PDFs (no text layer) fail with an explicit error. The legacy binary `.doc` format is not supported — save it as `.docx` first.
 - **Host-gated audit events.** `library/inject` / `library/purge` are only appended on harnesses that can carry them (see Permissions & data); on the published `0.1.2-rc.1` line (as on earlier envelope-less lines) they are not appended, and every fact stays reconstructable from the tool call/result log.
 
 ## Compatibility

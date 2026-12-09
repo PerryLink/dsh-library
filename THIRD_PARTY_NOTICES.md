@@ -23,5 +23,16 @@ is gitignored and excluded from the published package.
 Runtime dependencies (peerDependencies) are the official
 `@deepseek-ai/dsh-*` packages; build-time dependencies are `typescript` and
 `tsdown` (regular dependencies so the git-install channel's `prepare` can
-build), and `zod` (the storage-domain record schemas). The plugin performs no
-network requests of its own and downloads nothing at install or run time.
+build). Direct non-peer runtime dependencies:
+
+| Package | License | Used for |
+|---|---|---|
+| `zod` | MIT | storage-domain record schemas |
+| `mammoth` | BSD-2-Clause | Word `.docx` → raw text extraction |
+| `pdfjs-dist` | Apache-2.0 | PDF text-layer extraction |
+
+Both extractors run locally and are loaded lazily only when a PDF/docx is
+imported. `pdfjs-dist` lists `@napi-rs/canvas` as an optional dependency; it is
+used for rendering only and is not required for text extraction. The plugin
+performs no network requests of its own and downloads nothing at install or
+run time.

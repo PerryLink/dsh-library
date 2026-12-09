@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.4.0] - 2026-12-09
+
+### Added
+
+- **PDF and Word (`.docx`) ingestion.** `library_add` now accepts `.pdf` and
+  `.docx` in addition to Markdown/plain text. Both formats are text-extracted
+  at import time — `pdfjs-dist` for PDF text layers, `mammoth` for OOXML — and
+  then go through the existing chunk/embedding/storage pipeline unchanged.
+  Extensions are matched case-insensitively (`REPORT.PDF`, `Notes.Docx`).
+- **Fail-loud extraction.** A corrupt or unreadable PDF/docx, a document with
+  no extractable text (for example a scanned image-only PDF), and the legacy
+  binary `.doc` format fail `library_add` with an explicit error instead of
+  indexing an empty document. `maxFileBytes` bounds both the raw file read
+  and the extracted text.
+
+### Dependencies
+
+- Add runtime dependencies `mammoth@1.13.1` (BSD-2-Clause) and
+  `pdfjs-dist@6.5.438` (Apache-2.0), both pure JavaScript and loaded lazily
+  only when a PDF/docx is imported. `pdfjs-dist`'s optional
+  `@napi-rs/canvas` dependency is not needed for text extraction.
+
+### Compatibility
+
+- Markdown/plain-text imports keep the pre-0.4 `fs.readText` path byte for
+  byte; no storage schema, chunking, embedding, or tool-shape change.
+
 ## [0.3.0] - 2026-11-10
 
 ### Added

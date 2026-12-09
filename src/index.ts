@@ -1,6 +1,6 @@
 /**
  * `dsh-library` — the local-first knowledge base for DeepSeek Harness:
- * import md/txt documents into a storage-domain index, retrieve with a
+ * import md/txt/PDF/docx documents into a storage-domain index, retrieve with a
  * hybrid semantic+keyword pipeline (diversity re-rank, relevance filter,
  * lost-in-the-middle avoidance), verify citations against retrieved chunks,
  * and diagnose chunk/retrieval quality. Everything model-visible carries a
@@ -55,6 +55,7 @@ import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { Config, resolveConfig, LIBRARY_NAME, type ResolvedConfig } from './config.ts'
 import { putMany } from './batch.ts'
 import { cosine, resolveEmbedder, type Embedder } from './embedding.ts'
+import { documentFormatOf, extractDocxText, extractPdfText, unsupportedFormatError } from './extract.ts'
 import { chunkIdOf, chunkKey, documentIdOf, documentKey, injectId, purgeId } from './ids.ts'
 import { chunkSizeHistogram, chunkText, findDuplicateChunks, type Chunk } from './quality/chunk-visual.ts'
 import { maximalMarginalRelevance } from './quality/diversity.ts'
@@ -719,7 +720,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
         const argument = invocation.rawInput.trim()
         const entries = store.list(argument === '' ? undefined : argument)
         if (entries.length === 0) {
-          return { kind: 'success' as const, text: argument === '' ? 'No documents indexed yet — use library_add to import md/txt files.' : `Library ${JSON.stringify(argument)} has no documents.` }
+          return { kind: 'success' as const, text: argument === '' ? 'No documents indexed yet — use library_add to import md/txt/pdf/docx files.' : `Library ${JSON.stringify(argument)} has no documents.` }
         }
         const byLibrary = new Map<string, { documents: number; chunks: number; chars: number }>()
         for (const entry of entries) {
@@ -752,15 +753,15 @@ export function allTools(services: LibraryServices) {
 }
 
 // Consumer — tool execute handlers consume the filesystem seam and the LibraryStore; the command handler reads store state.
-/** `library_add` — import one md/txt document by path into a library. */
+/** `library_add` — import one md/txt/PDF/docx document by path into a library. */
 function libraryAddTool(services: LibraryServices) {
-  const { store, ctx } = services
+  const { store, ctx, config } = services
   return defineTool({
     name: 'library_add',
     description:
-      'Import a local markdown or plain-text document into the dsh-library knowledge base: chunk it, embed it, and index it under a library name. The file must be readable through the harness filesystem service and stay under the configured size cap. Returns the document id later used by library_remove/library_list.',
+      'Import a local markdown, plain-text, PDF, or Word .docx document into the dsh-library knowledge base: extract text where needed, chunk it, embed it, and index it under a library name. The file must be readable through the harness filesystem service and stay under the configured size cap. Extraction failures and documents with no extractable text fail the call. Returns the document id later used by library_remove/library_list.',
     parameters: {
-      path: { type: 'string' as const, description: 'Path to the md/txt file (workspace-relative or absolute).', required: true as const },
+      path: { type: 'string' as const, description: 'Path to the .md/.txt/.pdf/.docx file (workspace-relative or absolute).', required: true as const },
       library: { type: 'string' as const, description: 'Target library name (lowercase letters, digits, hyphens).', required: true as const },
       name: { type: 'string' as const, description: 'Optional display name; defaults to the content-derived id.' },
     },
@@ -795,7 +796,18 @@ function libraryAddTool(services: LibraryServices) {
       const sessionHeader = (exec.agent?.session as unknown as { header?: { cwd?: unknown } } | undefined)?.header
       const cwd = typeof sessionHeader?.cwd === 'string' ? sessionHeader.cwd : undefined
       const target = await fs.resolve(parsed.path, { ...(cwd === undefined ? {} : { cwd }), signal: exec.signal })
-      const content = await fs.readText(target, exec.signal)
+      // md/txt keep the pre-0.4 readText path. PDF/docx are read as raw bytes
+      // (bounded by the same maxFileBytes cap) and converted to text first.
+      const format = documentFormatOf(target.displayPath)
+      let content: string
+      if (format === 'unsupported') {
+        throw unsupportedFormatError(target.displayPath)
+      } else if (format === 'text') {
+        content = await fs.readText(target, exec.signal)
+      } else {
+        const bytes = await fs.readBytes(target, exec.signal, config.maxFileBytes)
+        content = format === 'pdf' ? await extractPdfText(bytes, target.displayPath) : await extractDocxText(bytes, target.displayPath)
+      }
       return { ok: true as const, ...(await store.add(parsed.library, parsed.name ?? parsed.path, content)) }
     },
   })
