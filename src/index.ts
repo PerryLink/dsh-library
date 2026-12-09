@@ -53,6 +53,7 @@ import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { Config, resolveConfig, LIBRARY_NAME, type ResolvedConfig } from './config.ts'
+import { putMany } from './batch.ts'
 import { cosine, resolveEmbedder, type Embedder } from './embedding.ts'
 import { chunkIdOf, chunkKey, documentIdOf, documentKey, injectId, purgeId } from './ids.ts'
 import { chunkSizeHistogram, chunkText, findDuplicateChunks, type Chunk } from './quality/chunk-visual.ts'
@@ -363,16 +364,21 @@ export class LibraryStore {
     const slices = chunkText(content, this.config.chunkSize, this.config.chunkOverlap)
     const embeddings = await this.embed(slices.map(slice => slice.text))
     const chunkIds = slices.map((_slice, index) => chunkIdOf(documentId, index))
-    for (let index = 0; index < slices.length; index += 1) {
-      await this.chunks.put(chunkKey(trimmedLibrary, chunkIds[index]!), {
+    // One batch entry for the whole chunk set: a host bulk put publishes once;
+    // the 0.2.3-alpha.4 host has none, so the helper falls back to one put per
+    // chunk (the pre-batch behaviour) and the single-file layout still
+    // republishes the unit per put. See docs/storage-batching.md.
+    await putMany(this.chunks, slices.map((slice, index): [string, ChunkRecord] => [
+      chunkKey(trimmedLibrary, chunkIds[index]!),
+      {
         library: trimmedLibrary,
         chunkId: chunkIds[index]!,
         documentId,
         seq: index,
-        text: slices[index]!.text,
+        text: slice.text,
         embedding: embeddings[index]!,
-      })
-    }
+      },
+    ]))
     await this.documents.put(documentKey(trimmedLibrary, documentId), {
       library: trimmedLibrary,
       documentId,
@@ -410,11 +416,17 @@ export class LibraryStore {
       throw new Error(`document ${JSON.stringify(documentId)} does not exist in library ${JSON.stringify(trimmedLibrary)}`)
     }
     const removedTexts: string[] = []
+    const removedKeys: string[] = []
     for (const chunkId of record.chunks) {
-      const chunk = this.chunks.get(chunkKey(trimmedLibrary, chunkId))
+      const key = chunkKey(trimmedLibrary, chunkId)
+      removedKeys.push(key)
+      const chunk = this.chunks.get(key)
       if (chunk !== undefined) removedTexts.push(chunk.text)
-      await this.chunks.delete(chunkKey(trimmedLibrary, chunkId))
     }
+    // One batch write slot for every chunk of the document: the domain's
+    // deleteMany reaches the backend as one `deleteRecords` call (one publish
+    // on the single layout) instead of N whole-unit publishes.
+    await this.chunks.deleteMany(removedKeys)
     await this.documents.delete(documentKey(trimmedLibrary, documentId))
     const remaining = [...this.chunks.entries()]
       .filter(([key]) => key.startsWith(`${trimmedLibrary}:`))
