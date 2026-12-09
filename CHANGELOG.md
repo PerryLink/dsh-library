@@ -89,6 +89,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-09
+
+### Fixed
+
+- Batch chunk deletes into one `deleteMany` call, and route `library_add` through the new `putMany` path when the host offers a bulk put (constant writes for remove; 4/11 chunks in the batching test).
+- Move the compat workflow pin to DeepSeek Harness 0.2.3-alpha.4.
+
+
+
 ## [0.3.5] - 2026-12-05
 
 - Compatibility: declare DeepSeek Harness 0.2.3-alpha.4 support (>=0.2.3-0 <0.3.0-0 in engines.dsh and every @deepseek-ai/dsh-* peer range) and refresh README verification stamps.
