@@ -697,8 +697,13 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // mount fail, and a wrong "supported" verdict would write unmarked events
   // into real logs.
   try {
+    const sessionData = ctx.get('sessionData')
+    if (sessionData === undefined) throw new Error('the sessionData service is not composed; the marker probe fails closed')
     const probeId = SessionId('dsh-library-marker-probe')
-    const probeData = new ArraySessionData(checkSessionLog(probeId, undefined, undefined, undefined, 'snapshot'))
+    const probeData = new ArraySessionData(
+      checkSessionLog(probeId, undefined, undefined, undefined, 'snapshot'),
+      sessionData,
+    )
     const probeSession = Session.fromData(probeData, { mode: 'create' })
     adoptMarkerSupport(await probeMarkerSupport(() => probeSession))
   } catch {

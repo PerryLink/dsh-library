@@ -3,8 +3,12 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2023"],
-    "types": ["node"],
+    "lib": [
+      "ES2023"
+    ],
+    "types": [
+      "node"
+    ],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
@@ -21,9 +25,6 @@
       "@deepseek-ai/cordis": [
         "../../../../deepseek-harness/vendor/cordis/lib/types/index.d.ts"
       ],
-      "@deepseek-ai/schemastery": [
-        "../../../../deepseek-harness/vendor/schemastery/lib/types/index.d.ts"
-      ],
       "@deepseek-ai/dsh-agent": [
         "../../../../deepseek-harness/packages/core/agent/lib/types/index.d.ts"
       ],
@@ -38,6 +39,9 @@
       ],
       "@deepseek-ai/dsh-session": [
         "../../../../deepseek-harness/packages/core/session/lib/types/index.d.ts"
+      ],
+      "@deepseek-ai/dsh-session-data": [
+        "../../../../deepseek-harness/packages/core/session-data/lib/types/index.d.ts"
       ],
       "@deepseek-ai/dsh-session/types": [
         "../../../../deepseek-harness/packages/core/session/lib/types/types.d.ts"
@@ -59,8 +63,16 @@
       ],
       "@deepseek-ai/dsh-tools": [
         "../../../../deepseek-harness/packages/core/tools/lib/types/index.d.ts"
+      ],
+      "@deepseek-ai/schemastery": [
+        "../../../../deepseek-harness/vendor/schemastery/lib/types/index.d.ts"
       ]
     }
   },
-  "include": ["src", "tests", "tsdown.config.ts", "vitest.config.ts"]
+  "include": [
+    "src",
+    "tests",
+    "tsdown.config.ts",
+    "vitest.config.ts"
+  ]
 }

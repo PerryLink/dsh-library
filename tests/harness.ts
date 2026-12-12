@@ -16,6 +16,7 @@ import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import { MessageId } from '@deepseek-ai/dsh-llm'
 import { buildSessionHeader, checkSessionLog, SessionId, type Session } from '@deepseek-ai/dsh-session'
 import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
@@ -40,10 +41,13 @@ let harnessCounter = 0
 /**
  * R6: construct an array-backed session directly and publish it through the
  * store. Keeps the old `ctx.sessions.create` synchronous contract and the
- * `session/created` announcement without requiring a session-data provider.
+ * `session/created` announcement. 0.3 binds the data to the mounted
+ * `sessionData` service, so the harness mounts PersistedSessionDataService.
  */
 function createLiveSession(ctx: Context, id: SessionId): Session {
-  const data = new ArraySessionData(checkSessionLog(id, buildSessionHeader(id), undefined, undefined, 'snapshot'))
+  const sessionData = ctx.get('sessionData')
+  if (sessionData === undefined) throw new Error('createLiveSession requires the sessionData service (mount PersistedSessionDataService first)')
+  const data = new ArraySessionData(checkSessionLog(id, buildSessionHeader(id), undefined, undefined, 'snapshot'), sessionData)
   const session = ctx.sessions.prepare(data, { mode: 'create' })
   ctx.effect(function* () {
     yield ctx.sessions.enter(session)
@@ -83,6 +87,7 @@ export async function mountHarness(config: Record<string, unknown> = {}): Promis
   await ctx.plugin(CommandRuntime)
   await ctx.plugin(LocalFileSystem, { cwd: sandbox })
   await ctx.plugin(SessionStore)
+  await ctx.plugin(PersistedSessionDataService)
   const session = createLiveSession(ctx, SessionId(`dsh-library-harness-${harnessCounter}`))
   session.append('turn/start', { turn: 1 })
   ctx.provide('systemPrompt', { tools: () => () => undefined, section: () => () => undefined } as never)

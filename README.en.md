@@ -7,13 +7,13 @@
 
 # dsh-library
 
-Current version `0.4.0`.
+Current version `0.4.1`.
 
 **Turn your local Markdown, text, PDF, and Word documents into a citable, verifiable retrieval library.**
 
 A local document knowledge base for DeepSeek Harness: import by path, chunk with a sliding window, embed locally, and get hybrid search results whose, `[n]` citations — and deletions — can be checked.
 
-Last verified on DeepSeek Harness `dsh-v0.2.3-alpha.4` (2026-12-05).
+Last verified on DeepSeek Harness `dsh-v0.3.0-alpha.1` (2026-12-12).
 
 [Install](#three-step-setup) · [Configuration](#configuration) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 

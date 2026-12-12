@@ -64,7 +64,14 @@ try {
     }
   }
   const sessionId = SessionId('dsh-library-loader-runner')
-  const sessionData = new ArraySessionData(checkSessionLog(sessionId, buildSessionHeader(sessionId), undefined, undefined, 'snapshot'))
+  const sessionDataService = ctx.get('sessionData')
+  if (sessionDataService === undefined) {
+    throw new Error('Loader composition must mount @deepseek-ai/dsh-session-data-persisted (ctx.sessionData is absent)')
+  }
+  const sessionData = new ArraySessionData(
+    checkSessionLog(sessionId, buildSessionHeader(sessionId), undefined, undefined, 'snapshot'),
+    sessionDataService,
+  )
   const session = ctx.sessions.prepare(sessionData, { mode: 'create' })
   ctx.effect(function* () {
     yield ctx.sessions.enter(session)
