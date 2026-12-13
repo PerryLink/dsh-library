@@ -175,3 +175,34 @@ describe('v1 → v2 index migration', () => {
     }
   }, 60_000)
 })
+
+describe('per-record concurrent adds', () => {
+  it('serializes two concurrent adds without losing or duplicating records', async () => {
+    const sandbox = mkdtempSync(path.join(tmpdir(), 'dsh-library-concurrent-'))
+    const harness = await mountHarness({}, sandbox)
+    try {
+      const first = path.join(sandbox, 'a.txt')
+      const second = path.join(sandbox, 'b.txt')
+      writeFileSync(first, 'Alpha document about peridynamics damage. '.repeat(40), 'utf8')
+      writeFileSync(second, 'Beta document about fatigue life prediction. '.repeat(40), 'utf8')
+      const [addedFirst, addedSecond] = await Promise.all([
+        callTool(harness, 'library_add', { path: first, library: 'docs', name: 'Alpha' }),
+        callTool(harness, 'library_add', { path: second, library: 'docs', name: 'Beta' }),
+      ])
+      expect(addedFirst.isError).toBe(false)
+      expect(addedSecond.isError).toBe(false)
+      if (addedFirst.isError) throw new Error(addedFirst.error.message)
+      if (addedSecond.isError) throw new Error(addedSecond.error.message)
+      const totalChunks = (addedFirst.value as { chunks: number }).chunks + (addedSecond.value as { chunks: number }).chunks
+
+      const listed = await callTool(harness, 'library_list', { library: 'docs' })
+      expect(listed.isError).toBe(false)
+      if (listed.isError) throw new Error(listed.error.message)
+      expect((listed.value as { entries: unknown[] }).entries).toHaveLength(2)
+      expect(chunkFiles(sandbox)).toHaveLength(totalChunks)
+      for (const file of chunkFiles(sandbox)) expect(file).toMatch(/^[a-z0-9_-]+\.json$/u)
+    } finally {
+      await unmountHarness(harness)
+    }
+  }, 60_000)
+})
