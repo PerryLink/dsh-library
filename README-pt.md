@@ -49,9 +49,9 @@ Formatos aceitos (as extensões não diferenciam maiúsculas de minúsculas): Ma
   <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-flow-v5-light.svg" width="100%" alt="Estrutura do dsh-library: uma barra central com o domínio de armazenamento dsh_library (documents / chunks / purges); a faixa de ingestão, acima, leva um caminho pelo limite de tamanho, pelos chunks de janela deslizante e pelo embedder até esse domínio; a faixa de recuperação, abaixo, coloca a consulta e os chunks desse mesmo domínio em pontuação híbrida, re-rank MMR, filtro de relevância e fixação de início e fim até produzir a página com marcadores [n]; fora da página, duas sondas verificam citações e remoções">
 </picture>
 
-![dsh-library: execução real de terminal](https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-demo.gif)
+![dsh-library: mockup ilustrativo (saída real renderizada) de terminal](https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-demo.gif)
 
-*Repetição animada de uma execução real registrada neste repositório.*
+*Mockup ilustrativo: quadros animados renderizados a partir da saída real do comando neste repositório (não é uma captura de tela).*
 
 ## Instalação em três passos
 
