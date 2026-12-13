@@ -1,11 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-en-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-en-light.webp" width="100%" alt="dsh-library बैनर: बाईं ओर प्लगइन का नाम और दो मूल्य-पंक्तियाँ; दाईं ओर इनजेस्ट रिबन (spec.md चार चंक में कटा, 256-आयामी हैश एम्बेडिंग), [1]…[8] चिह्नों वाला परिणाम-पृष्ठ जिसमें सबसे मजबूत दो शीर्ष और पुच्छ पर टिके हैं, और उद्धरण व विलोपन की दो जाँचें">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-tool-card-2026-12-13.png" width="100%" alt="dsh-library का वास्तविक टूल-परिणाम कार्ड: DeepSeek Harness Web UI में library_search कॉल खुला हुआ, उसके इनपुट आर्ग्युमेंट और खोज परिणाम (Library dsh-library-docs: 3 result(s), [1]…[3] चिह्नित हिट; उसी टर्न में दो library_add कॉल compatibility.md / storage-batching.md को 3+13 चंक में इंडेक्स करते हैं)">
+
+<sub>वास्तविक स्क्रीनशॉट (2026-12-13, DSH <code>dsh-v0.3.0-rc.1</code>): <code>library_search</code> टूल-परिणाम का Web UI रेंडर — इनपुट में क्वेरी व लाइब्रेरी नाम और आउटपुट में [n]-चिह्नित वास्तविक अंश (3 परिणाम, रिपॉज़िटरी के compatibility.md व storage-batching.md से)। सत्र वास्तविक टूल-आउटपुट से बनाए fixture से लोड हुआ, कोई mockup नहीं।</sub>
 
 # dsh-library
+
+वर्तमान संस्करण `0.4.6`।
 
 **अपने स्थानीय Markdown, टेक्स्ट, PDF और Word दस्तावेज़ों को उद्धरण-योग्य और सत्यापन-योग्य पुनर्प्राप्ति पुस्तकालय में बदलें।**
 
@@ -311,6 +312,8 @@ pnpm run verify:artifacts       # निर्मित ESM फ़ेस + ब�
 pnpm run check:readmes          # पाँच भाषाओं के README की संगति
 pnpm pack           # प्रकाशित tarball
 ```
+
+README का hero अब **वास्तविक टूल-परिणाम स्क्रीनशॉट** है, `docs/assets/dsh-library-tool-card-2026-12-13.png`: रिपॉज़िटरी के वास्तविक इनपुट (शामिल टेस्ट fixtures / दस्तावेज़) पर टूल का वास्तविक आउटपुट `make-session.mjs` से होस्ट द्वारा सत्यापित v4 सत्र fixture बनाया गया, अलग `DSH_HOME` में DSH v0.3.0-rc.1 Web UI ने उसे रेंडर किया और Playwright से स्क्रीनशॉट लिया गया (2026-12-13; कैप्चर पाइपलाइन: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md); इस बैच के spec / fixture / facts / एसेर्शन `00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-u/` में संग्रहीत हैं)। पुराने प्रोग्रामेटिक hero, फ़्लो डायग्राम और डेमो चित्र बाहरी लिंक के लिए `docs/assets/` में बने रहते हैं।
 
 README की तस्वीरें [`scripts/gen-readme-assets.py`](scripts/gen-readme-assets.py) से प्रोग्रामीक रूप से बनती हैं: Pillow हीरो बैनर (`docs/assets/dsh-library-hero-{zh,en}-{light,dark}.webp`) बनाता है और हस्तलिखित SVG संरचना-चित्र (`docs/assets/dsh-library-flow-v5-{light,dark}.svg`) बनाता है; दोनों दोबारा चलाना सुरक्षित है। पुराना एक-पैनल प्रवाह-चित्र बाहरी लिंक के लिए `docs/assets/` में रहता है; README अब केवल नए hero और flow-v5 जोड़े का संदर्भ देते हैं।
 

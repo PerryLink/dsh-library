@@ -1,13 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-zh-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-zh-light.webp" width="100%" alt="dsh-library 配图：左列是插件名与两行价值句；右侧从进库带开始——spec.md 切成 4 片、256 维哈希嵌入——下面是带 [1]…[8] 标记的命中页（最强两片钉在首尾），最后是引用与清除两条探针">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-tool-card-2026-12-13.png" width="100%" alt="dsh-library 真实工具结果卡片：DeepSeek Harness Web UI 中 library_search 工具调用展开后的输入参数与工具真实返回的检索结果（Library dsh-library-docs: 3 result(s)，带 [1]…[3] 标记的命中片段；同一轮 2 次 library_add 把仓内 compatibility.md / storage-batching.md 入库，共 3+13 个 chunk）">
+
+<sub>真实截图（2026-12-13，DSH <code>dsh-v0.3.0-rc.1</code>）：Web UI 对 <code>library_search</code> 工具结果的真实渲染——输入是查询与库名，输出是工具真实返回的带 [n] 标记命中片段（3 条结果，来自仓内 compatibility.md 与 storage-batching.md 的真实段落）。会话由真实工具输出构造成 fixture，再交给宿主读取与渲染，非示意图。</sub>
 
 # dsh-library
 
-当前版本 `0.4.4`。
+当前版本 `0.4.6`。
 
 **把本地 Markdown、纯文本、PDF 与 Word 文档变成带引用编号、可逐条核验的检索库。**
 
@@ -311,6 +310,8 @@ pnpm run verify:artifacts       # 构建产物 ESM 面 + bundle patch 齐全
 pnpm run check:readmes          # 五语 README 一致性
 pnpm pack           # 发布用 tarball
 ```
+
+README 的 hero 已换成**真实工具结果截图** `docs/assets/dsh-library-tool-card-2026-12-13.png`：工具在仓内真实输入（自带 test fixtures / 文档）上的真实输出经 `make-session.mjs` 构造成宿主校验通过的 v4 会话 fixture，再由隔离 `DSH_HOME` 中的 DSH v0.3.0-rc.1 Web UI 渲染并用 Playwright 截图（2026-12-13；采集管线见 [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)，本批 spec / fixture / facts / 断言归档在 `00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-u/`）。程序生成的旧 hero、流程图与演示图保留在 `docs/assets/` 供外链使用。
 
 配图由 [`scripts/gen-readme-assets.py`](scripts/gen-readme-assets.py) 程序化生成：hero 横幅用 Pillow 画（`docs/assets/dsh-library-hero-{zh,en}-{light,dark}.webp`），结构图用手写 SVG 画（`docs/assets/dsh-library-flow-v5-{light,dark}.svg`），可重复执行。旧的单版流程图保留在 `docs/assets/` 供外链使用，README 只引用新生成的 hero 与 flow-v5。
 

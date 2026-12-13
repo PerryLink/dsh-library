@@ -1,11 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-en-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-hero-en-light.webp" width="100%" alt="Banner do dsh-library: à esquerda o nome do plugin e duas linhas de valor; à direita a faixa de ingestão (spec.md fatiado em 4 chunks com embedding hash de 256 dimensões), a página de resultados marcada [1]…[8] com os dois melhores fixados no início e no fim, e as duas sondas de citação e de remoção">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-library/main/docs/assets/dsh-library-tool-card-2026-12-13.png" width="100%" alt="Cartão real do resultado de dsh-library: a chamada library_search expandida na interface web do DeepSeek Harness, com os argumentos de entrada e o resultados de busca (Library dsh-library-docs: 3 result(s), acertos marcados [1]…[3]; no mesmo turno correm dois library_add que indexam compatibility.md / storage-batching.md em 3+13 chunks)">
+
+<sub>Captura real (2026-12-13, DSH <code>dsh-v0.3.0-rc.1</code>): renderização da interface web do resultado de <code>library_search</code> — a consulta e o nome da biblioteca como entrada e os trechos reais marcados com [n] como saída (3 resultados de compatibility.md e storage-batching.md do próprio repositório). A sessão é um fixture construído a partir das saídas reais e carregado pelo host, não um mockup.</sub>
 
 # dsh-library
+
+Versão atual `0.4.6`.
 
 **Transforme seus documentos locais Markdown, de texto, PDF e Word em uma biblioteca de recuperação citável e verificável.**
 
@@ -311,6 +312,8 @@ pnpm run verify:artifacts       # face ESM construída + bundle patch presente
 pnpm run check:readmes          # consistência dos README em cinco idiomas
 pnpm pack           # o tarball publicado
 ```
+
+O hero do README é agora uma **captura real do cartão de resultado da ferramenta**, `docs/assets/dsh-library-tool-card-2026-12-13.png`: a saída real da ferramenta sobre a entrada real do repositório (fixtures de teste / documentos incluídos) foi transformada por `make-session.mjs` numa sessão fixture v4 validada pelo host, renderizada pela interface web do DSH v0.3.0-rc.1 num `DSH_HOME` isolado e capturada com Playwright (2026-12-13; pipeline de captura: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md); os spec / fixtures / facts / asserções deste lote estão arquivados em `00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-u/`). Os banners hero antigos gerados, o diagrama de fluxo e as imagens de demonstração permanecem em `docs/assets/` para ligações externas.
 
 As imagens do README são geradas programaticamente por [`scripts/gen-readme-assets.py`](scripts/gen-readme-assets.py): o Pillow desenha os banners hero (`docs/assets/dsh-library-hero-{zh,en}-{light,dark}.webp`) e um SVG escrito à mão desenha o diagrama de estrutura (`docs/assets/dsh-library-flow-v5-{light,dark}.svg`); ambos podem ser executados novamente sem risco. O diagrama de fluxo antigo de painel único fica em `docs/assets/` para links externos; os READMEs só referenciam os novos pares hero e flow-v5.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.6] - 2026-12-13
+
+### Changed
+
+- Docs: the five-language README hero is now a **real tool-result-card screenshot** instead of an illustrative banner — `docs/assets/dsh-library-tool-card-2026-12-13.png`, captured with Playwright from the live DeepSeek Harness `dsh-v0.3.0-rc.1` Web UI rendering a fixture session whose tool results are this plugin's genuine `library_add` / `library_search` output on the repository's own `docs/compatibility.md` and `docs/storage-batching.md` (3+13 chunks indexed; 3 [n]-marked search hits). `capture.json` and `screenshots.json` record the capture as `real: true` together with the session fixture, generation command, selectors, assertions and sha256. The five README version lines, stale since 0.4.4, are synced to 0.4.6. Generated banner/flow/demo images stay in docs/assets. No code/API change.
+
 ## [0.4.5] - 2026-12-13
 
 ### Performance
