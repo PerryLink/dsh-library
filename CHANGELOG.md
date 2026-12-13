@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.4.5] - 2026-12-13
+
+### Performance
+
+- **Incremental index writes (issue #27).** The `dsh_library` storage domain
+  moved to the `per-record` layout (format version 2): every `library_add` /
+  `library_remove` writes only the records it touches instead of republishing
+  the whole `dsh_library.json`. Record keys became path-safe
+  (`<library>_<documentId>` and `<library>_<documentId>-<seq>`); record values
+  are unchanged. Measured on a 600-chunk (5.2 MB) index, one 67-chunk add went
+  from 2.7 s / ≈362 MB written to 0.6 s / ≈0.14 MB written. The first mount
+  after the upgrade runs a one-time migration that copies the legacy
+  `single`-layout file into the v2 tree; the legacy file is left untouched as
+  the rollback copy, and an interrupted migration resumes idempotently on the
+  next mount (the completion marker is written last).
+- **Bounded MMR candidate pool (issue #26).** `library_search` now filters
+  candidates by `search.minRelevance` *before* the diversity re-rank and feeds
+  MMR only the best `search.mmrPoolSize` candidates (default 96, cap 500) by
+  hybrid score. MMR was quadratic in the library size while the pipeline only
+  reads `topK`; on a 16k-chunk synthetic index the top-k hits are unchanged and
+  the `topK=32` cost drops from 663 ms to 159 ms. Moving the filter restores
+  `fusion: weighted` recall: a diverse but below-threshold pick can no longer
+  occupy a slot with no way to backfill it.
+
+### Added
+
+- **Citable footnotes (issue #25).** `library_search` accepts `citeHint: true`:
+  with `inject: true`, each injected result gains a source line
+  (`来源：<document name> · chunk <seq> · id <documentId>#<seq>`) and a trailing
+  "keep [n] citations" hint appended *after* the `injection.maxChars`
+  truncation. Document names are sanitized (control characters stripped,
+  citation brackets dropped, length capped). The tool return shape is
+  unchanged.
+- **Library catalogue (issue #25).** `library_list` without a filter now
+  returns `groups` (per-library document/chunk/char totals) alongside the
+  unchanged `entries`, and renders a grouped listing. The new
+  `libraryDescriptions` config maps a library name to a one-line description
+  shown in the grouped listing and by `/library` (empty by default — no
+  migration).
+
+### Changed
+
+- New config keys `search.mmrPoolSize` and `libraryDescriptions`; both are
+  documented in all five READMEs and `cordis.patch.yml`.
+- Storage format version 1 → 2. Pre-0.4.5 indexes migrate automatically on
+  mount. The v1 file remains on disk for rollback: an older version reads it
+  but cannot see writes made after the upgrade.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added

@@ -104,7 +104,7 @@ Every PerryLink plugin is listed in the built-in DSH Desktop market: **Market �
 | `library_add` | `{ path, library, name? }` → document id; accepts `.md`/`.txt`/`.pdf`/`.docx` through the harness filesystem service |
 | `library_remove` | `{ library, documentId }` → removal summary + purge verdict (residue reported) |
 | `library_list` | `{ library? }` → document metadata (never text) |
-| `library_search` | `{ query, library, topK?, inject? }` → ranked hits with `[n]` markers; `inject: true` seeds the calling agent |
+| `library_search` | `{ query, library, topK?, inject?, citeHint? }` → ranked hits with `[n]` markers; `inject: true` seeds the calling agent |
 | `library_cite_check` | `{ library, query, answer }` → per-citation valid/invalid verdicts (fuzzy + semantic) |
 | `library_diagnose` | `{ library }` → chunk stats, duplicates, self-retrieval, middle penalty |
 | `/library [name]` | Command: per-library document/chunk summaries |
@@ -195,12 +195,14 @@ Most-used keys:
 | `search.hybridWeight` | `0.6` | legacy weighting, used only when `search.fusion = weighted` |
 | `search.minRelevance` | `0.15` | Chunks below this relevance threshold are filtered out |
 | `search.diversityLambda` | `0.5` | MMR trade-off: 1 = pure relevance, 0 = pure diversity |
+| `search.mmrPoolSize` | `96` | Cap on the MMR diversity re-rank candidate pool (1–500); candidates are relevance-filtered first, then only the pool is re-ranked |
 | `search.lostMiddleHead` / `lostMiddleTail` | `1` / `1` | Strongest chunks pinned to head / tail |
 | `search.maxResultChars` | `16000` | Character budget of the model-facing result page |
 | `injection.enabled` / `maxChars` | `true` / `12000` | `library_search` inject behavior and budget |
 | `citation.windowChars` / `minScore` / `minSemantic` | `150` / `40` / `0.1` | `library_cite_check` thresholds |
 | `purge.signatureLength` / `maxProbes` | `4` / `24` | Purge verification signatures and probe budget |
 | `diagnose.maxDuplicatePairs` / `sampleCap` / `positionBins` | `24` / `200` / `5` | `library_diagnose` budget caps |
+| `libraryDescriptions` | `{}` | Optional one-line description per library (name → text) used by the grouped `library_list` view and `/library`; empty by default, no migration |
 
 </details>
 

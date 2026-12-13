@@ -108,7 +108,7 @@ O `dsh-library` transforma documentos locais Markdown, de texto, PDF e Word em u
 | `library_add` | `{ path, library, name? }` → id do documento; aceita `.md`/`.txt`/`.pdf`/`.docx` pelo serviço de arquivos do harness |
 | `library_remove` | `{ library, documentId }` → resumo da remoção + veredicto de expurgo (resíduo reportado) |
 | `library_list` | `{ library? }` → metadados dos documentos (nunca texto) |
-| `library_search` | `{ query, library, topK?, inject? }` → resultados ordenados com marcadores `[n]`; `inject: true` semeia o agente chamador |
+| `library_search` | `{ query, library, topK?, inject?, citeHint? }` → resultados ordenados com marcadores `[n]`; `inject: true` semeia o agente chamador |
 | `library_cite_check` | `{ library, query, answer }` → veredictos por citação válida/inválida (difuso + semântico) |
 | `library_diagnose` | `{ library }` → estatísticas de chunks, duplicados, auto-recuperação, penalidade do meio |
 | `/library [name]` | Comando: resumos de documentos/chunks por biblioteca |
@@ -195,12 +195,14 @@ Chaves mais usadas:
 | `search.hybridWeight` | `0.6` | 0 = só palavras-chave, 1 = só semântica |
 | `search.minRelevance` | `0.15` | Chunks abaixo deste limiar de relevância são filtrados |
 | `search.diversityLambda` | `0.5` | Compensação MMR: 1 = relevância pura, 0 = diversidade pura |
+| `search.mmrPoolSize` | `96` | Limite do pool de candidatos do re-rank MMR (1–500); os candidatos são filtrados por relevância primeiro e só o pool é re-ordenado |
 | `search.lostMiddleHead` / `lostMiddleTail` | `1` / `1` | Chunks mais fortes fixados na cabeça / cauda |
 | `search.maxResultChars` | `16000` | Orçamento de caracteres da página de resultados |
 | `injection.enabled` / `maxChars` | `true` / `12000` | Comportamento e orçamento de injeção do `library_search` |
 | `citation.windowChars` / `minScore` / `minSemantic` | `150` / `40` / `0.1` | Limiares do `library_cite_check` |
 | `purge.signatureLength` / `maxProbes` | `4` / `24` | Assinaturas e orçamento de sondas da verificação de expurgo |
 | `diagnose.maxDuplicatePairs` / `sampleCap` / `positionBins` | `24` / `200` / `5` | Limites do `library_diagnose` |
+| `libraryDescriptions` | `{}` | Descrição opcional de uma linha por biblioteca (nome → texto) para `library_list` agrupado e `/library`; vazio por padrão, sem migração |
 
 </details>
 

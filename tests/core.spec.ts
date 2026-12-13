@@ -105,16 +105,22 @@ describe('identity minting', () => {
     expect(parseChunkId('nope')).toBeNull()
   })
 
-  it('domain keys carry the library prefix', () => {
-    expect(documentKey('lib', 'doc')).toBe('lib:doc')
-    expect(chunkKey('lib', 'doc#0')).toBe('lib:doc#0')
+  it('domain keys are path-safe (per-record layout) and carry the library prefix', () => {
+    expect(documentKey('lib', 'doc')).toBe('lib_doc')
+    expect(chunkKey('lib', 'doc#0')).toBe('lib_doc-0')
+    expect(chunkKey('a-b', 'deadbeef#12')).toBe('a-b_deadbeef-12')
+    for (const key of [documentKey('lib', 'doc'), chunkKey('lib', 'doc#0')]) {
+      expect(key).toMatch(/^[a-z0-9_-]+$/)
+    }
   })
 })
 
 describe('domain spec', () => {
-  it('declares the three tables with version 1', () => {
+  it('declares the three tables in the per-record v2 format', () => {
     expect(libraryDomainSpec.name).toBe('dsh_library')
-    expect(libraryDomainSpec.version).toBe(1)
+    expect(libraryDomainSpec.version).toBe(2)
+    expect(libraryDomainSpec.layout).toBe('per-record')
+    expect(libraryDomainSpec.compatibleVersions).toEqual([])
     expect(Object.keys(libraryDomainSpec.tables).sort()).toEqual(['chunks', 'documents', 'purges'])
   })
 })

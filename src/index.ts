@@ -52,17 +52,18 @@ declare module '@deepseek-ai/dsh-llm' {
 import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
-import { Config, resolveConfig, LIBRARY_NAME, type ResolvedConfig } from './config.ts'
+import { Config, resolveConfig, LIBRARY_NAME, MAX_SEARCH_MMR_POOL_SIZE, type ResolvedConfig } from './config.ts'
 import { putMany } from './batch.ts'
 import { cosine, resolveEmbedder, type Embedder } from './embedding.ts'
 import { documentFormatOf, extractDocxText, extractPdfText, unsupportedFormatError } from './extract.ts'
-import { chunkIdOf, chunkKey, documentIdOf, documentKey, injectId, purgeId } from './ids.ts'
+import { chunkIdOf, chunkKey, documentIdOf, documentKey, injectId, libraryKeyPrefix, purgeId } from './ids.ts'
 import { chunkSizeHistogram, chunkText, findDuplicateChunks, type Chunk } from './quality/chunk-visual.ts'
 import { maximalMarginalRelevance } from './quality/diversity.ts'
 import { avoidLostMiddle, middlePenalty, positionBins } from './quality/lost-middle.ts'
 import { Bm25Index } from './quality/bm25.ts'
 import { scoreRelevance } from './quality/relevance.ts'
 import { expandQuery } from './expand.ts'
+import { stripControlChars } from './text.ts'
 import { validateCitations } from './quality/citation.ts'
 import { verifyReferences } from './quality/reference.ts'
 import { verifyPurge } from './quality/purge.ts'
@@ -140,8 +141,47 @@ const purgeSchema = zod.object({
 })
 type PurgeRecord = zod.infer<typeof purgeSchema>
 
-/** The dsh-library storage-domain declaration (unit names allow `[a-z][a-z0-9_]*` only). */
+/** The v2 domain marker: written once, after every legacy record was copied. */
+const migrationStateSchema = zod.object({
+  schemaVersion: zod.number().int().positive(),
+  migratedAt: zod.number().int().nonnegative(),
+})
+type MigrationState = zod.infer<typeof migrationStateSchema>
+
+/**
+ * The dsh-library storage-domain declaration (unit names allow
+ * `[a-z][a-z0-9_]*` only). Version 2 uses the `per-record` layout so one
+ * `library_add` / `library_remove` writes only the records it touches
+ * instead of republishing the whole index (issue #27). Record values are
+ * unchanged; only the record keys became path-safe (see `ids.ts`).
+ *
+ * `compatibleVersions` is deliberately empty: the v1 file is a `single`
+ * document with keys this layout cannot represent, so the backend's legacy
+ * bootstrap must be suppressed and the plugin migrates the snapshot itself
+ * (see {@link openLibraryDomain}).
+ */
 export const libraryDomainSpec = defineDomain({
+  name: 'dsh_library',
+  version: 2,
+  layout: 'per-record',
+  compatibleVersions: [],
+  global: {
+    schema: migrationStateSchema,
+    initial: { schemaVersion: 2, migratedAt: 0 } satisfies MigrationState,
+  },
+  tables: {
+    documents: { valueSchema: documentSchema },
+    chunks: { valueSchema: chunkSchema },
+    purges: { valueSchema: purgeSchema },
+  },
+})
+
+/**
+ * The pre-0.5 (v1) declaration, read-only from the migration path: one
+ * `single` JSON document at `<storage-root>/dsh_library.json` with the
+ * legacy `:`/`#` record keys.
+ */
+export const legacyLibraryDomainSpec = defineDomain({
   name: 'dsh_library',
   version: 1,
   tables: {
@@ -150,6 +190,15 @@ export const libraryDomainSpec = defineDomain({
     purges: { valueSchema: purgeSchema },
   },
 })
+
+/** Outcome of the one-time legacy-index migration. */
+export interface LibraryMigrationReport {
+  /** True when this open copied a v1 index into the v2 per-record tree. */
+  readonly migrated: boolean
+  readonly documents: number
+  readonly chunks: number
+  readonly purges: number
+}
 
 /** Optional seams resolved at call time; the embedder is resolved at mount (fail closed when absent). */
 interface StoreDeps {
@@ -186,6 +235,16 @@ export interface LibraryListEntry {
   readonly chunks: number
   readonly chars: number
   readonly createdAt: number
+}
+
+/** One `library_list` group: aggregate metadata for one library. */
+export interface LibraryListGroup {
+  readonly library: string
+  /** Configured one-line description (`libraryDescriptions`), empty when unset. */
+  readonly description: string
+  readonly documents: number
+  readonly chunks: number
+  readonly chars: number
 }
 
 /** One `library_search` hit. */
@@ -256,14 +315,30 @@ function snippetOf(text: string, maxChars = 200): string {
   return cleaned.length <= maxChars ? cleaned : `${cleaned.slice(0, maxChars - 1)}…`
 }
 
+/**
+ * Sanitize a document name before embedding it in the injected page: control
+ * characters and newlines become spaces, citation brackets are dropped (they
+ * must not be confused with the `[n]` source markers), and the result is
+ * capped. Document names are user input, so this is a prompt-injection guard
+ * as much as a formatting one.
+ */
+function sanitizeSourceName(name: string, maxChars = 120): string {
+  const cleaned = stripControlChars(name)
+    .replace(/[[\]]/gu, '')
+    .replace(/\s+/gu, ' ')
+    .trim()
+  if (cleaned.length === 0) return 'untitled'
+  return cleaned.length <= maxChars ? cleaned : `${cleaned.slice(0, maxChars - 1)}…`
+}
+
 /** One ranked candidate for the MMR step. */
 interface Candidate {
   readonly chunk: ChunkRecord
   readonly hybrid: number
 }
 
-/** Safety bound on the MMR candidate pool (quadratic step; not a user tunable). */
-const MAX_CANDIDATE_BOUND = 500
+/** Hard safety bound on the MMR candidate pool (quadratic step); the user knob is `search.mmrPoolSize`. */
+const MAX_CANDIDATE_BOUND = MAX_SEARCH_MMR_POOL_SIZE
 
 /**
  * The index runtime over one open storage domain: add/remove/list/search/
@@ -430,7 +505,7 @@ export class LibraryStore {
     await this.chunks.deleteMany(removedKeys)
     await this.documents.delete(documentKey(trimmedLibrary, documentId))
     const remaining = [...this.chunks.entries()]
-      .filter(([key]) => key.startsWith(`${trimmedLibrary}:`))
+      .filter(([key]) => key.startsWith(libraryKeyPrefix(trimmedLibrary)))
       .map(([, chunk]) => ({ id: chunk.chunkId, text: chunk.text }))
     const report = verifyPurge(remaining, removedTexts.join('\n'), {
       signatureLength: this.config.purge.signatureLength,
@@ -467,11 +542,22 @@ export class LibraryStore {
     return entries.sort((a, b) => a.library.localeCompare(b.library) || a.documentId.localeCompare(b.documentId))
   }
 
+  /** Display names of some documents in one library, for citation footnotes. */
+  documentNames(library: string, documentIds: Iterable<string>): Map<string, string> {
+    const trimmedLibrary = assertLibraryName(library)
+    const wanted = new Set(documentIds)
+    const names = new Map<string, string>()
+    for (const [, record] of this.documents.entries()) {
+      if (record.library === trimmedLibrary && wanted.has(record.documentId)) names.set(record.documentId, record.name)
+    }
+    return names
+  }
+
   /** All chunk records of one library, in document/seq order. */
   private chunksOf(library: string): ChunkRecord[] {
     const trimmedLibrary = assertLibraryName(library)
     return [...this.chunks.entries()]
-      .filter(([key]) => key.startsWith(`${trimmedLibrary}:`))
+      .filter(([key]) => key.startsWith(libraryKeyPrefix(trimmedLibrary)))
       .map(([, chunk]) => chunk)
       .sort((a, b) => a.documentId.localeCompare(b.documentId) || a.seq - b.seq)
   }
@@ -522,19 +608,33 @@ export class LibraryStore {
         return { chunk, hybrid }
       })
     }
+    // Relevance filter BEFORE the diversity re-rank: the re-rank must only
+    // choose among candidates the threshold kept. Filtering after selection
+    // let a diverse-but-below-threshold pick occupy one of the k slots with no
+    // way to backfill from the next relevant candidate (`fusion: weighted`
+    // recall regression tracked in issue #26).
+    const relevant = candidates.filter(candidate => candidate.hybrid >= this.config.search.minRelevance)
+    // Bound the MMR pool: the re-rank is quadratic in the pool while the
+    // pipeline only reads the first k, so the whole library never enters it
+    // (issue #26). The pool is the best candidates by hybrid score, capped by
+    // the user knob and the hard safety bound.
+    const poolLimit = Math.min(Math.max(1, this.config.search.mmrPoolSize), MAX_CANDIDATE_BOUND)
+    const pool = relevant.length > poolLimit
+      ? [...relevant]
+          .sort((left, right) => right.hybrid - left.hybrid || left.chunk.chunkId.localeCompare(right.chunk.chunkId))
+          .slice(0, poolLimit)
+      : relevant
     const reranked = maximalMarginalRelevance(
-      candidates.map(candidate => ({
+      pool.map(candidate => ({
         id: candidate.chunk.chunkId,
         relevance: candidate.hybrid,
         chunk: candidate.chunk,
         similarityTo: other => cosine(candidate.chunk.embedding, (other as unknown as { chunk: ChunkRecord }).chunk.embedding),
       })),
       this.config.search.diversityLambda,
-      Math.min(candidates.length, MAX_CANDIDATE_BOUND, Math.max(1, k)),
+      Math.min(pool.length, Math.max(1, k)),
     )
-    const filtered = reranked
-      .filter(entry => entry.relevance >= this.config.search.minRelevance)
-      .slice(0, 500)
+    const filtered = reranked.slice(0, MAX_CANDIDATE_BOUND)
     // Cut to k BEFORE the lost-in-the-middle reorder. Reordering the whole
     // candidate set and only then walking k moved the second-best hit past the
     // budget and dropped it (issue #10); the reorder is a display concern and
@@ -645,6 +745,56 @@ export class LibraryStore {
   }
 }
 
+/**
+ * Open the v2 per-record domain, migrating a v1 single-document index first
+ * when needed.
+ *
+ * The v1 index is one `single`-layout JSON document with `:`/`#` record keys;
+ * the v2 layout stores one file per record and requires path-safe keys, so
+ * the backend's own legacy bootstrap cannot be used (it would copy the
+ * unsafe keys, which the per-record loader then skips / Windows rejects).
+ * Instead: read the v1 snapshot through the v1 spec, close it, open v2, and
+ * copy every record under its new path-safe key. The v1 file is never
+ * modified, so it remains a rollback copy.
+ *
+ * Crash safety: the v2 global marker (`migratedAt`) is written LAST. An
+ * interrupted migration leaves the marker at its `initial` value, so the
+ * next mount re-reads the (unchanged) v1 snapshot and re-copies every record
+ * idempotently — records are content-addressed and written to the same keys,
+ * so a retry converges instead of duplicating or dropping data.
+ * @param ctx - context carrying the `storageDomain` facility.
+ * @returns the migrated domain plus the migration counts.
+ */
+export async function openLibraryDomain(ctx: Context): Promise<{ domain: Domain<typeof libraryDomainSpec>; migration: LibraryMigrationReport }> {
+  let domain = await ctx.storageDomain.open(libraryDomainSpec)
+  if (domain.global.get().migratedAt > 0) {
+    return { domain, migration: { migrated: false, documents: 0, chunks: 0, purges: 0 } }
+  }
+  // No marker yet: read the v1 snapshot (empty on a fresh install; the v1
+  // opener never materializes a file on read). Close v2 first — the facility
+  // allows one open per domain name.
+  await domain.close()
+  const legacy = await ctx.storageDomain.open(legacyLibraryDomainSpec)
+  const documents = [...legacy.table('documents').entries()]
+  const chunks = [...legacy.table('chunks').entries()]
+  const purges = [...legacy.table('purges').entries()]
+  await legacy.close()
+  domain = await ctx.storageDomain.open(libraryDomainSpec)
+  if (documents.length === 0 && chunks.length === 0 && purges.length === 0) {
+    await domain.global.set({ schemaVersion: libraryDomainSpec.version, migratedAt: Date.now() })
+    return { domain, migration: { migrated: false, documents: 0, chunks: 0, purges: 0 } }
+  }
+  for (const [, record] of documents) {
+    await domain.table('documents').put(documentKey(record.library, record.documentId), record)
+  }
+  await putMany(domain.table('chunks'), chunks.map(([, record]) => [chunkKey(record.library, record.chunkId), record] as const))
+  for (const [, record] of purges) {
+    await domain.table('purges').put(record.purgeId, record)
+  }
+  await domain.global.set({ schemaVersion: libraryDomainSpec.version, migratedAt: Date.now() })
+  return { domain, migration: { migrated: true, documents: documents.length, chunks: chunks.length, purges: purges.length } }
+}
+
 /** Resolve the embedder backend at mount; a degraded Ollama falls back to hash with a logged reason. */
 async function storeDepsOf(ctx: Context, config: ResolvedConfig): Promise<StoreDeps> {
   const subprocess = ctx.get('subprocess') as SubprocessRuntime | undefined
@@ -682,7 +832,10 @@ function audit(exec: ToolRunContext, type: typeof INJECT_EVENT | typeof PURGE_EV
  */
 export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   const resolved = resolveConfig(config)
-  const domain = await ctx.storageDomain.open(libraryDomainSpec)
+  const { domain, migration } = await openLibraryDomain(ctx)
+  if (migration.migrated) {
+    ctx.logger('dsh-library').info(`migrated the v1 index to the per-record layout: ${migration.documents} document(s), ${migration.chunks} chunk(s), ${migration.purges} purge record(s)`)
+  }
   ctx.effect(() => () => domain.close(), 'dsh-library: storage domain')
   const deps = await storeDepsOf(ctx, resolved)
   // A02: the dependency resolution opens an await window. If the fiber was
@@ -735,8 +888,11 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
           agg.chars += entry.chars
           byLibrary.set(entry.library, agg)
         }
-        const lines = [...byLibrary.entries()].map(([library, agg]) =>
-          `${library}: ${agg.documents} document(s), ${agg.chunks} chunk(s), ${agg.chars} chars`)
+        const lines = [...byLibrary.entries()].map(([library, agg]) => {
+          const description = resolved.libraryDescriptions[library]
+          const suffix = description === undefined || description === '' ? '' : ` — ${description}`
+          return `${library}${suffix}: ${agg.documents} document(s), ${agg.chunks} chunk(s), ${agg.chars} chars`
+        })
         return { kind: 'success' as const, text: lines.join('\n') }
       } catch (error) {
         return { kind: 'error' as const, text: error instanceof Error ? error.message : String(error) }
@@ -864,10 +1020,10 @@ function libraryRemoveTool(services: LibraryServices) {
 
 /** `library_list` — document metadata of one library or every library. */
 function libraryListTool(services: LibraryServices) {
-  const { store } = services
+  const { store, config } = services
   return defineTool({
     name: 'library_list',
-    description: 'List the documents indexed in one library (or every library when omitted). Metadata only — document text is never returned.',
+    description: 'List the documents indexed in one library (or every library when omitted). Without a library filter the result is grouped by library, with the configured one-line description (libraryDescriptions), document/chunk/char totals, and the per-document entries. Metadata only — document text is never returned.',
     parameters: {
       library: { type: 'string' as const, description: 'Optional library name filter.' },
     },
@@ -891,17 +1047,60 @@ function libraryListTool(services: LibraryServices) {
               additionalProperties: false,
             },
           },
+          groups: {
+            type: 'array' as const,
+            items: {
+              type: 'object' as const,
+              properties: {
+                library: { type: 'string' as const },
+                description: { type: 'string' as const },
+                documents: { type: 'integer' as const },
+                chunks: { type: 'integer' as const },
+                chars: { type: 'integer' as const },
+              },
+              additionalProperties: false,
+            },
+          },
         },
         additionalProperties: false,
       },
       render(_args, value) {
-        const entries = (value as { entries: LibraryListEntry[] }).entries
-        return [{ type: 'text' as const, text: entries.length === 0 ? 'No documents match.' : entries.map(entry => `${entry.library}/${entry.documentId} ${JSON.stringify(entry.name)} — ${entry.chunks} chunk(s)`).join('\n') }]
+        const { entries, groups } = value as { entries: LibraryListEntry[]; groups: LibraryListGroup[] }
+        if (entries.length === 0) return [{ type: 'text' as const, text: 'No documents match.' }]
+        const lines: string[] = []
+        for (const group of groups) {
+          const description = group.description === '' ? '' : ` — ${group.description}`
+          lines.push(`${group.library}${description}: ${group.documents} document(s), ${group.chunks} chunk(s), ${group.chars} chars`)
+          // A single-library listing keeps its document rows visible; the
+          // all-library view only needs the catalogue lines to choose a library.
+          if (groups.length === 1) {
+            for (const entry of entries) {
+              lines.push(`  ${entry.documentId} ${JSON.stringify(entry.name)} — ${entry.chunks} chunk(s)`)
+            }
+          }
+        }
+        return [{ type: 'text' as const, text: lines.join('\n') }]
       },
     },
     async execute(args) {
       const parsed = args as { library?: string }
-      return { ok: true as const, entries: store.list(parsed.library) }
+      const entries = store.list(parsed.library)
+      const byLibrary = new Map<string, { library: string; description: string; documents: number; chunks: number; chars: number }>()
+      for (const entry of entries) {
+        const group = byLibrary.get(entry.library) ?? {
+          library: entry.library,
+          description: config.libraryDescriptions[entry.library] ?? '',
+          documents: 0,
+          chunks: 0,
+          chars: 0,
+        }
+        group.documents += 1
+        group.chunks += entry.chunks
+        group.chars += entry.chars
+        byLibrary.set(entry.library, group)
+      }
+      const groups = [...byLibrary.values()].sort((left, right) => left.library.localeCompare(right.library))
+      return { ok: true as const, entries, groups }
     },
   })
 }
@@ -918,6 +1117,7 @@ function librarySearchTool(services: LibraryServices) {
       library: { type: 'string' as const, description: 'Library to search.', required: true as const },
       topK: { type: 'integer' as const, description: 'Result cap; defaults to the configured search.topK.' },
       inject: { type: 'boolean' as const, description: 'Inject the result page into the calling agent (default false).' },
+      citeHint: { type: 'boolean' as const, description: 'When injecting, add a citable source line per result (document name, chunk position, stable id) and a trailing "keep [n] citations" hint appended after truncation. Does not change the returned result shape.' },
     },
     output: {
       schema: {
@@ -955,7 +1155,7 @@ function librarySearchTool(services: LibraryServices) {
       },
     },
     async execute(args, exec) {
-      const parsed = args as { query: string; library: string; topK?: number; inject?: boolean }
+      const parsed = args as { query: string; library: string; topK?: number; inject?: boolean; citeHint?: boolean }
       const hits = await store.search(parsed.library, parsed.query, parsed.topK)
       const expanded = [...expandQuery(parsed.query).translations]
       const wantInject = parsed.inject === true && config.injection.enabled
@@ -963,9 +1163,22 @@ function librarySearchTool(services: LibraryServices) {
       let page = ''
       if (wantInject && hits.length > 0 && exec.agent !== undefined) {
         const id = injectId()
-        page = hits.map((hit, index) => `[${index + 1}] ${hit.snippet}`).join('\n\n')
+        const citeHint = parsed.citeHint === true
+        const names = citeHint ? store.documentNames(parsed.library, hits.map(hit => hit.documentId)) : new Map<string, string>()
+        page = hits.map((hit, index) => {
+          const line = `[${index + 1}] ${hit.snippet}`
+          if (!citeHint) return line
+          const source = sanitizeSourceName(names.get(hit.documentId) ?? hit.documentId)
+          return `${line}\n    来源：${source} · chunk ${hit.seq} · id ${hit.documentId}#${hit.seq}`
+        }).join('\n\n')
         if (page.length > config.injection.maxChars) {
           page = `${page.slice(0, config.injection.maxChars - 1)}…`
+        }
+        // The hint MUST be appended after the maxChars truncation: it is the
+        // part the model needs to keep the markers, so it may exceed the
+        // snippet budget by design.
+        if (citeHint) {
+          page += `\n\n引用本文时保留 [n] 标记：每条 [n] 指向上面第 n 条结果（来源与 chunk 位置已标注）；可用 library_cite_check 反查。`
         }
         const message: UserMessage = {
           id: MessageId(`library-inject-${id}`),

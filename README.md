@@ -108,7 +108,7 @@ dsh plugin --profile <name> add dsh-library
 | `library_add` | `{ path, library, name? }` → 文档 id；支持 `.md`/`.txt`/`.pdf`/`.docx`，文件经 harness 文件系统服务读取 |
 | `library_remove` | `{ library, documentId }` → 删除摘要 + 清除判定（残留即报告） |
 | `library_list` | `{ library? }` → 文档元数据（绝不含正文） |
-| `library_search` | `{ query, library, topK?, inject? }` → 带 `[n]` 标记的排序命中；`inject: true` 注入调用 agent |
+| `library_search` | `{ query, library, topK?, inject?, citeHint? }` → 带 `[n]` 标记的排序命中；`inject: true` 注入调用 agent |
 | `library_cite_check` | `{ library, query, answer }` → 逐条引用有效/无效判定（模糊 + 语义） |
 | `library_diagnose` | `{ library }` → 切片统计、重复、自检索、中段惩罚 |
 | `/library [name]` | 命令：每个知识库的文档/切片摘要 |
@@ -175,7 +175,7 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 | `injection.enabled` / `maxChars` | `true` / `12000` | `library_search` 注入行为与预算 |
 
 <details>
-<summary>完整配置表（18 组键）</summary>
+<summary>完整配置表（20 组键）</summary>
 
 | 键 | 默认值 | 含义 |
 |---|---|---|
@@ -195,12 +195,14 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 | `search.hybridWeight` | `0.6` | 旧权重，仅在 `search.fusion = weighted` 时使用 |
 | `search.minRelevance` | `0.15` | 低于该相关性阈值的切片被过滤 |
 | `search.diversityLambda` | `0.5` | MMR 权衡：1 = 纯相关，0 = 纯多样 |
+| `search.mmrPoolSize` | `96` | MMR 多样性重排的候选池上限（1–500）；先按相关性预筛，再只对池内候选做二次方重排 |
 | `search.lostMiddleHead` / `lostMiddleTail` | `1` / `1` | 最强切片钉在首 / 尾 |
 | `search.maxResultChars` | `16000` | 模型可见结果页字符预算 |
 | `injection.enabled` / `maxChars` | `true` / `12000` | `library_search` 注入行为与预算 |
 | `citation.windowChars` / `minScore` / `minSemantic` | `150` / `40` / `0.1` | `library_cite_check` 阈值 |
 | `purge.signatureLength` / `maxProbes` | `4` / `24` | 清除验证签名与探测预算 |
 | `diagnose.maxDuplicatePairs` / `sampleCap` / `positionBins` | `24` / `200` / `5` | `library_diagnose` 预算上限 |
+| `libraryDescriptions` | `{}` | 每个库的一句话简介（库名 → 描述），用于 `library_list` 分组视图与 `/library` 命令；默认空，无需迁移 |
 
 </details>
 

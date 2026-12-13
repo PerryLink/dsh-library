@@ -41,6 +41,10 @@
           minRelevance: 0.15
           # Diversity re-rank weight: 1 = pure relevance, 0 = pure diversity.
           diversityLambda: 0.5
+          # Candidate pool cap for the MMR diversity re-rank (1-500). The
+          # relevance filter runs first; only the best hybrid-score candidates
+          # enter the quadratic re-rank.
+          mmrPoolSize: 96
           # Strongest chunks pinned to the head of the context
           # (lost-in-the-middle avoidance).
           lostMiddleHead: 1
@@ -77,3 +81,6 @@
           sampleCap: 200
           # How many position bins the lost-in-the-middle report uses.
           positionBins: 5
+        # Optional one-line description per library (library name -> text),
+        # shown by the grouped library_list view and the /library command.
+        libraryDescriptions: {}

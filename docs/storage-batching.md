@@ -1,10 +1,9 @@
 # Batch writes and the `per-record` migration design
 
-Status: **design only** — the `per-record` migration is NOT implemented in this
-branch. What IS implemented is the compatible part: `library_remove` batches its
-chunk deletes, and `library_add` writes through a batch entry that uses a host
-bulk put when one exists. The storage format (domain name, version, tables,
-record shapes, keys) is unchanged.
+Status: **implemented in 0.4.5** — the domain moved to the `per-record` layout
+(version 2) with path-safe keys, and a plugin-side migration copies a v1
+`single` file into the v2 tree on first mount. Sections 1–3 below record the
+original audit of the 0.2.3-alpha.4 host; section 8 documents what shipped.
 
 ## 1. Measured API surface (host line 0.2.3-alpha.4)
 
@@ -167,3 +166,28 @@ needed here beyond the host upgrade.
 - No PDF/docx ingestion (feature work, out of scope).
 - No README claims about the migration; the existing `v0.1.0` wording in the
   known-limitations section is untouched (stale note, tracked separately).
+
+## 8. Implemented: v2 `per-record` layout (0.4.5)
+
+- Domain spec: `layout: 'per-record'`, `version: 2`, `compatibleVersions: []`
+  (empty on purpose — it suppresses the backend's legacy bootstrap, whose
+  verbatim keys would be unreadable, and leaves migration to the plugin).
+- Keys: `<library>_<documentId>` (documents), `<library>_<documentId>-<seq>`
+  (chunks), `purge-<uuid>` (unchanged, already safe). Library names are
+  `[a-z0-9-]`, document ids are hex, so `_`/`-` delimiters are unambiguous and
+  every key matches `[a-zA-Z0-9_-]+`.
+- Migration (`openLibraryDomain` in `src/index.ts`): open v2, read the
+  `migratedAt` marker from the global slot; when absent, close v2, open the
+  **legacy v1 spec** (same unit name, `single` layout), snapshot the three
+  tables, close it, reopen v2 and copy every record under its new key, then
+  write the marker LAST. The v1 file is never modified, so it is the rollback
+  copy. An interrupted copy leaves the marker unset; the next mount re-reads
+  the unchanged v1 snapshot and re-copies idempotently.
+- Effect: `add` is O(records added) small writes instead of O(records) whole-
+  unit publishes. Measured on a 600-chunk / 5.2 MB v1 index: a 67-chunk add
+  was 2.7 s and ≈362 MB written on the `single` layout, 0.6 s and ≈0.14 MB on
+  the v2 tree. The one-time migration of the same fixture took ≈9 s.
+- Tests: `tests/storage-migration.spec.ts` covers migration, the untouched
+  rollback file, the write-amplification assertion (`add` only appends chunk
+  files), the marker preventing re-migration on remount, and resuming an
+  interrupted migration (partial v2 tree, no marker).

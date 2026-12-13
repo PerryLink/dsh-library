@@ -129,3 +129,20 @@ export function fnv1a(text: string): number {
   }
   return hash >>> 0
 }
+
+/**
+ * Replace ASCII control characters (including newlines/tabs) in user-facing
+ * inline text with a space so a document name cannot break the line structure
+ * of a model-visible page.
+ * @param value - raw text.
+ * @param replacement - character used for every control code (default space).
+ * @returns the text with control characters replaced.
+ */
+export function stripControlChars(value: string, replacement = ' '): string {
+  let out = ''
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0
+    out += code < 0x20 || code === 0x7f ? replacement : char
+  }
+  return out
+}

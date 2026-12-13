@@ -7,6 +7,7 @@
  */
 
 import z from '@deepseek-ai/schemastery'
+import { stripControlChars } from './text.ts'
 
 /** Library names: safe as domain keys and shown verbatim to the model. */
 export const LIBRARY_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/
@@ -39,6 +40,14 @@ export const DEFAULT_SEARCH_HYBRID_WEIGHT = 0.6
 export const DEFAULT_SEARCH_MIN_RELEVANCE = 0.15
 export const DEFAULT_SEARCH_DIVERSITY_LAMBDA = 0.5
 export const DEFAULT_SEARCH_MAX_RESULT_CHARS = 16_000
+/**
+ * Default cap on the candidate pool fed to the MMR diversity re-rank. MMR is
+ * quadratic in the pool, and the downstream only reads `topK` items, so the
+ * pool is bounded to the best candidates by hybrid score before re-ranking.
+ */
+export const DEFAULT_SEARCH_MMR_POOL_SIZE = 96
+/** Hard safety bound on `search.mmrPoolSize` (the MMR pass remains quadratic in the pool). */
+export const MAX_SEARCH_MMR_POOL_SIZE = 500
 /** Lost-in-the-middle avoidance: strongest results pinned to head and tail. */
 export const DEFAULT_LOST_MIDDLE_HEAD = 1
 export const DEFAULT_LOST_MIDDLE_TAIL = 1
@@ -122,6 +131,12 @@ export interface SearchConfig {
   minRelevance?: number
   /** Diversity re-rank weight: 1 = pure relevance order, 0 = pure diversity. */
   diversityLambda?: number
+  /**
+   * Candidate pool cap for the MMR diversity re-rank (1..500). Candidates are
+   * pre-filtered by `minRelevance` and then taken in hybrid-score order, so
+   * the quadratic re-rank never sees the whole library.
+   */
+  mmrPoolSize?: number
   /** Strongest chunks pinned to the head of the context (lost-in-the-middle avoidance). */
   lostMiddleHead?: number
   /** Strongest chunks pinned to the tail of the context. */
@@ -186,6 +201,13 @@ export interface Config {
   purge?: PurgeConfig
   /** Diagnose options (see {@link DiagnoseConfig}). */
   diagnose?: DiagnoseConfig
+  /**
+   * Optional one-line description per library (key = library name, value =
+   * description). Used by `library_list`'s grouped rendering and the
+   * `/library` command; unknown libraries are unaffected. Empty by default,
+   * so no migration is needed.
+   */
+  libraryDescriptions?: Record<string, string>
 }
 
 /** Resolved embedding config: defaults applied, `command` explicitly optional. */
@@ -212,6 +234,7 @@ export interface ResolvedSearchConfig {
   readonly hybridWeight: number
   readonly minRelevance: number
   readonly diversityLambda: number
+  readonly mmrPoolSize: number
   readonly lostMiddleHead: number
   readonly lostMiddleTail: number
   readonly maxResultChars: number
@@ -254,6 +277,7 @@ export interface ResolvedConfig {
   readonly citation: ResolvedCitationConfig
   readonly purge: ResolvedPurgeConfig
   readonly diagnose: ResolvedDiagnoseConfig
+  readonly libraryDescriptions: Readonly<Record<string, string>>
 }
 
 /** Schemastery schema: the loader validates and fills defaults before `apply`. */
@@ -335,6 +359,7 @@ export const Config: z<Config> = z.object({
     sampleCap: DEFAULT_DIAGNOSE_SAMPLE_CAP,
     positionBins: DEFAULT_DIAGNOSE_POSITION_BINS,
   }),
+  libraryDescriptions: z.dict(z.string()).default({}),
 })
 
 /** Reject a non-positive or non-integer count with the owning key name. */
@@ -445,6 +470,10 @@ export function resolveConfig(config: Config = {}): ResolvedConfig {
   if (diversityLambda < 0 || diversityLambda > 1) {
     throw new TypeError(`dsh-library: search.diversityLambda must be within 0..1, got ${diversityLambda}`)
   }
+  const mmrPoolSize = search.mmrPoolSize ?? DEFAULT_SEARCH_MMR_POOL_SIZE
+  if (!Number.isSafeInteger(mmrPoolSize) || mmrPoolSize < 1 || mmrPoolSize > MAX_SEARCH_MMR_POOL_SIZE) {
+    throw new TypeError(`dsh-library: search.mmrPoolSize must be an integer within 1..${MAX_SEARCH_MMR_POOL_SIZE}, got ${String(search.mmrPoolSize)}`)
+  }
   const lostMiddleHead = search.lostMiddleHead ?? DEFAULT_LOST_MIDDLE_HEAD
   const lostMiddleTail = search.lostMiddleTail ?? DEFAULT_LOST_MIDDLE_TAIL
   if (!Number.isSafeInteger(lostMiddleHead) || lostMiddleHead < 0
@@ -474,6 +503,16 @@ export function resolveConfig(config: Config = {}): ResolvedConfig {
   if (!Number.isSafeInteger(positionBins) || positionBins < 2) {
     throw new TypeError(`dsh-library: diagnose.positionBins must be an integer ≥ 2, got ${String(positionBins)}`)
   }
+  const libraryDescriptions: Record<string, string> = {}
+  for (const [library, description] of Object.entries(config.libraryDescriptions ?? {})) {
+    if (!LIBRARY_NAME.test(library)) {
+      throw new TypeError(`dsh-library: libraryDescriptions keys must be library names, got ${JSON.stringify(library)}`)
+    }
+    if (typeof description !== 'string') {
+      throw new TypeError(`dsh-library: libraryDescriptions[${JSON.stringify(library)}] must be a string`)
+    }
+    libraryDescriptions[library] = stripControlChars(description).trim()
+  }
   return {
     chunkSize,
     chunkOverlap,
@@ -499,6 +538,7 @@ export function resolveConfig(config: Config = {}): ResolvedConfig {
       hybridWeight,
       minRelevance,
       diversityLambda,
+      mmrPoolSize,
       lostMiddleHead,
       lostMiddleTail,
       maxResultChars: search.maxResultChars ?? DEFAULT_SEARCH_MAX_RESULT_CHARS,
@@ -521,5 +561,6 @@ export function resolveConfig(config: Config = {}): ResolvedConfig {
       sampleCap: diagnose.sampleCap ?? DEFAULT_DIAGNOSE_SAMPLE_CAP,
       positionBins,
     },
+    libraryDescriptions,
   }
 }

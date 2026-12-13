@@ -32,6 +32,8 @@ export interface Harness {
   readonly session: Session
   readonly agent: Agent
   readonly sandbox: string
+  /** Messages the plugin injected through `agent.inject()` (model-visible pages). */
+  readonly injected: Array<{ id: string; content: Array<{ type: string; text: string }> }>
   /** The fiber this plugin was mounted under; dispose it to prove HMR safety. */
   readonly pluginFiber: Fiber
 }
@@ -57,7 +59,7 @@ function createLiveSession(ctx: Context, id: SessionId): Session {
 }
 
 /** Build a structurally complete fake agent over a real session. */
-function makeAgent(session: Session): Agent {
+function makeAgent(session: Session, injected: Harness['injected']): Agent {
   const fake = {
     id: session.id,
     options: {},
@@ -71,15 +73,15 @@ function makeAgent(session: Session): Agent {
     send: () => undefined,
     followup: () => undefined,
     steer: () => undefined,
-    inject: () => undefined,
+    inject: (message: Harness['injected'][number]) => { injected.push(message) },
   }
   return fake as unknown as Agent
 }
 
 /** Mount the whole real stack plus this plugin in one sandbox. */
-export async function mountHarness(config: Record<string, unknown> = {}): Promise<Harness> {
+export async function mountHarness(config: Record<string, unknown> = {}, existingSandbox?: string): Promise<Harness> {
   harnessCounter += 1
-  const sandbox = mkdtempSync(path.join(tmpdir(), 'dsh-library-harness-'))
+  const sandbox = existingSandbox ?? mkdtempSync(path.join(tmpdir(), 'dsh-library-harness-'))
   const ctx = new Context()
   await ctx.plugin(Storage)
   await ctx.plugin(StorageJson as unknown as import('@deepseek-ai/cordis').Plugin, { root: sandbox })
@@ -98,8 +100,9 @@ export async function mountHarness(config: Record<string, unknown> = {}): Promis
   const plugin = await import('../src/index.ts')
   const pluginFiber = await ctx.plugin(plugin as unknown as import('@deepseek-ai/cordis').Plugin, config)
 
-  const agent = makeAgent(session)
-  return { ctx, session, agent, sandbox, pluginFiber }
+  const injected: Harness['injected'] = []
+  const agent = makeAgent(session, injected)
+  return { ctx, session, agent, sandbox, injected, pluginFiber }
 }
 
 /** Dispose a harness and remove its sandbox (its own mkdtemp dir only). */

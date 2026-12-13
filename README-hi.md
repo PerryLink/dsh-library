@@ -108,7 +108,7 @@ dsh plugin --profile <name> add dsh-library
 | `library_add` | `{ path, library, name? }` → दस्तावेज़ id; `.md`/`.txt`/`.pdf`/`.docx` harness फ़ाइल-सेवा से पढ़े जाते हैं |
 | `library_remove` | `{ library, documentId }` → हटाने का सारांश + पर्ज निर्णय (अवशेष रिपोर्ट) |
 | `library_list` | `{ library? }` → दस्तावेज़ मेटाडेटा (कभी पाठ नहीं) |
-| `library_search` | `{ query, library, topK?, inject? }` → `[n]` चिह्नों सहित क्रमबद्ध हिट; `inject: true` कॉल करने वाले एजेंट में बीज डालता है |
+| `library_search` | `{ query, library, topK?, inject?, citeHint? }` → `[n]` चिह्नों सहित क्रमबद्ध हिट; `inject: true` कॉल करने वाले एजेंट में बीज डालता है |
 | `library_cite_check` | `{ library, query, answer }` → प्रति-उद्धरण वैध/अवैध निर्णय (फ़ज़ी + सिमेंटिक) |
 | `library_diagnose` | `{ library }` → चंक आँकड़े, डुप्लिकेट, स्व-पुनर्प्राप्ति, मध्य-दंड |
 | `/library [name]` | कमांड: प्रति पुस्तकालय दस्तावेज़/चंक सारांश |
@@ -195,12 +195,14 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 | `search.hybridWeight` | `0.6` | 0 = केवल कीवर्ड, 1 = केवल सिमेंटिक |
 | `search.minRelevance` | `0.15` | इस प्रासंगिकता सीमा से नीचे के चंक छाँटे जाते हैं |
 | `search.diversityLambda` | `0.5` | MMR संतुलन: 1 = शुद्ध प्रासंगिकता, 0 = शुद्ध विविधता |
+| `search.mmrPoolSize` | `96` | MMR पुनः-रैंक के उम्मीदवार पूल की सीमा (1–500); पहले प्रासंगिकता से फ़िल्टर, फिर केवल पूल का पुनः-क्रम |
 | `search.lostMiddleHead` / `lostMiddleTail` | `1` / `1` | सबसे मज़बूत चंक शीर्ष / पूँछ पर |
 | `search.maxResultChars` | `16000` | मॉडल-दृश्य परिणाम-पृष्ठ वर्ण बजट |
 | `injection.enabled` / `maxChars` | `true` / `12000` | `library_search` इंजेक्शन व्यवहार व बजट |
 | `citation.windowChars` / `minScore` / `minSemantic` | `150` / `40` / `0.1` | `library_cite_check` सीमाएँ |
 | `purge.signatureLength` / `maxProbes` | `4` / `24` | पर्ज सत्यापन हस्ताक्षर व जाँच बजट |
 | `diagnose.maxDuplicatePairs` / `sampleCap` / `positionBins` | `24` / `200` / `5` | `library_diagnose` बजट सीमाएँ |
+| `libraryDescriptions` | `{}` | प्रति लाइब्रेरी वैकल्पिक एक-पंक्ति विवरण (नाम → पाठ), समूहित `library_list` और `/library` के लिए; डिफ़ॉल्ट खाली, कोई माइग्रेशन नहीं |
 
 </details>
 

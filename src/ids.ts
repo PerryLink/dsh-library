@@ -39,12 +39,33 @@ export function injectId(): string {
   return randomUUID()
 }
 
-/** Domain record key of one document inside the `documents` table. */
-export function documentKey(library: string, documentId: string): string {
-  return `${library}:${documentId}`
+/**
+ * Prefix of every record key owned by one library. The underscore cannot
+ * appear in a library name (`LIBRARY_NAME` is `[a-z0-9-]`), so the delimiter
+ * is unambiguous even though library names may contain hyphens.
+ */
+export function libraryKeyPrefix(library: string): string {
+  return `${library}_`
 }
 
-/** Domain record key of one chunk inside the `chunks` table. */
+/**
+ * Domain record key of one document inside the `documents` table. The
+ * `per-record` storage layout turns every key into a path segment, so keys
+ * must match `[a-zA-Z0-9_-]+` (v2 format; the v1 `:`/`#` spelling could not
+ * be used by that layout).
+ */
+export function documentKey(library: string, documentId: string): string {
+  return `${library}_${documentId}`
+}
+
+/**
+ * Domain record key of one chunk inside the `chunks` table. A chunk id is
+ * `<documentId>#<seq>`; the path-safe spelling is
+ * `<library>_<documentId>-<seq>` (document ids are hex, so the `-` and `_`
+ * delimiters cannot collide).
+ */
 export function chunkKey(library: string, chunkId: string): string {
-  return `${library}:${chunkId}`
+  const parsed = parseChunkId(chunkId)
+  if (parsed !== null) return `${library}_${parsed.documentId}-${parsed.seq}`
+  return `${library}_${chunkId.replace(/[^a-zA-Z0-9_-]/gu, '-')}`
 }

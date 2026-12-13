@@ -108,7 +108,7 @@ Todos los plugins de PerryLink pueden explorarse en el mercado integrado de DSH 
 | `library_add` | `{ path, library, name? }` → id del documento; admite `.md`/`.txt`/`.pdf`/`.docx` a través del servicio de archivos del harness |
 | `library_remove` | `{ library, documentId }` → resumen de eliminación + veredicto de purga (residuo reportado) |
 | `library_list` | `{ library? }` → metadatos de documentos (nunca texto) |
-| `library_search` | `{ query, library, topK?, inject? }` → resultados ordenados con marcadores `[n]`; `inject: true` siembra el agente que llama |
+| `library_search` | `{ query, library, topK?, inject?, citeHint? }` → resultados ordenados con marcadores `[n]`; `inject: true` siembra el agente que llama |
 | `library_cite_check` | `{ library, query, answer }` → veredictos por cita válida/inválida (difuso + semántico) |
 | `library_diagnose` | `{ library }` → estadísticas de chunks, duplicados, auto-recuperación, penalización media |
 | `/library [name]` | Comando: resúmenes de documentos/chunks por biblioteca |
@@ -195,12 +195,14 @@ Claves más usadas:
 | `search.hybridWeight` | `0.6` | 0 = solo palabras clave, 1 = solo semántica |
 | `search.minRelevance` | `0.15` | Los chunks bajo este umbral de relevancia se filtran |
 | `search.diversityLambda` | `0.5` | Compensación MMR: 1 = relevancia pura, 0 = diversidad pura |
+| `search.mmrPoolSize` | `96` | Tope del pool de candidatos del re-rank MMR (1–500); primero se filtra por relevancia y solo el pool se re-ordena |
 | `search.lostMiddleHead` / `lostMiddleTail` | `1` / `1` | Chunks más fuertes fijados a la cabeza / cola |
 | `search.maxResultChars` | `16000` | Presupuesto de caracteres de la página de resultados |
 | `injection.enabled` / `maxChars` | `true` / `12000` | Comportamiento y presupuesto de inyección de `library_search` |
 | `citation.windowChars` / `minScore` / `minSemantic` | `150` / `40` / `0.1` | Umbrales de `library_cite_check` |
 | `purge.signatureLength` / `maxProbes` | `4` / `24` | Firmas y presupuesto de sondas de la verificación de purga |
 | `diagnose.maxDuplicatePairs` / `sampleCap` / `positionBins` | `24` / `200` / `5` | Límites de `library_diagnose` |
+| `libraryDescriptions` | `{}` | Descripción opcional de una línea por biblioteca (nombre → texto) para `library_list` agrupado y `/library`; vacío por defecto, sin migración |
 
 </details>
 
