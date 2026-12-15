@@ -396,18 +396,25 @@ export class LibraryStore {
    * @returns the add summary.
    */
   async add(library: string, docName: string, content: string): Promise<LibraryAddResult> {
-    // Serialize adds: the storage domain publishes a whole unit on every put, so
-    // concurrent imports of the same library otherwise rewrite the same file
-    // from different snapshots and lose chunks. The queue is per runtime.
+    return this.enqueueMutation(() => this.addUnlocked(library, docName, content))
+  }
+
+  /**
+   * Serialize every mutation of the index (add/remove). The storage domain
+   * publishes the whole unit on each put, so concurrent writes from different
+   * snapshots would otherwise lose chunks or delete records added mid-flight.
+   */
+  private enqueueMutation<T>(fn: () => Promise<T>): Promise<T> {
     const previous = this.addQueue
     let release!: () => void
     this.addQueue = new Promise<void>((resolve) => { release = resolve })
-    await previous
-    try {
-      return await this.addUnlocked(library, docName, content)
-    } finally {
-      release()
-    }
+    return previous.then(async () => {
+      try {
+        return await fn()
+      } finally {
+        release()
+      }
+    })
   }
 
   /** The unsynchronized import body; callers go through {@link add}. */
@@ -440,6 +447,17 @@ export class LibraryStore {
     const slices = chunkText(content, this.config.chunkSize, this.config.chunkOverlap)
     const embeddings = await this.embed(slices.map(slice => slice.text))
     const chunkIds = slices.map((_slice, index) => chunkIdOf(documentId, index))
+    // Same content can be re-indexed under a different chunk window/embedder.
+    // Chunk ids are <documentId>#<seq>, so a smaller new chunk set leaves the
+    // old trailing chunks behind forever unless they are removed explicitly.
+    // Clean them in the same re-import so stale chunks cannot poison search or
+    // survive library_remove's record.chunks-based purge.
+    const newChunkIds = new Set(chunkIds)
+    const staleChunkKeys = existing === undefined
+      ? []
+      : existing.chunks
+          .filter(chunkId => !newChunkIds.has(chunkId))
+          .map(chunkId => chunkKey(trimmedLibrary, chunkId))
     // One batch entry for the whole chunk set: a host bulk put publishes once;
     // the 0.2.3-alpha.4 host has none, so the helper falls back to one put per
     // chunk (the pre-batch behaviour) and the single-file layout still
@@ -455,6 +473,7 @@ export class LibraryStore {
         embedding: embeddings[index]!,
       },
     ]))
+    if (staleChunkKeys.length > 0) await this.chunks.deleteMany(staleChunkKeys)
     await this.documents.put(documentKey(trimmedLibrary, documentId), {
       library: trimmedLibrary,
       documentId,
@@ -486,16 +505,27 @@ export class LibraryStore {
    * @returns the removal summary plus the purge verdict.
    */
   async remove(library: string, documentId: string): Promise<LibraryRemoveResult> {
+    return this.enqueueMutation(() => this.removeUnlocked(library, documentId))
+  }
+
+  /** The unsynchronized removal body; callers go through {@link remove}. */
+  private async removeUnlocked(library: string, documentId: string): Promise<LibraryRemoveResult> {
     const trimmedLibrary = assertLibraryName(library)
     const record = this.documents.get(documentKey(trimmedLibrary, documentId))
     if (record === undefined) {
       throw new Error(`document ${JSON.stringify(documentId)} does not exist in library ${JSON.stringify(trimmedLibrary)}`)
     }
     const removedTexts: string[] = []
-    const removedKeys: string[] = []
-    for (const chunkId of record.chunks) {
-      const key = chunkKey(trimmedLibrary, chunkId)
-      removedKeys.push(key)
+    // Include every chunk that belongs to this document, not only the ids in
+    // the current record: older builds could leave trailing chunks after a
+    // config-change re-import, and remove must clean those too.
+    const removedKeySet = new Set<string>()
+    for (const chunkId of record.chunks) removedKeySet.add(chunkKey(trimmedLibrary, chunkId))
+    for (const [key, chunk] of this.chunks.entries()) {
+      if (chunk.library === trimmedLibrary && chunk.documentId === documentId) removedKeySet.add(key)
+    }
+    const removedKeys = [...removedKeySet]
+    for (const key of removedKeys) {
       const chunk = this.chunks.get(key)
       if (chunk !== undefined) removedTexts.push(chunk.text)
     }
@@ -520,7 +550,7 @@ export class LibraryStore {
       totalFound: report.totalFound,
       at: Date.now(),
     })
-    return { library: trimmedLibrary, documentId, removedChunks: record.chunks.length, purgePassed: report.passed, purgeTotalFound: report.totalFound }
+    return { library: trimmedLibrary, documentId, removedChunks: removedKeys.length, purgePassed: report.passed, purgeTotalFound: report.totalFound }
   }
 
   /** List documents (metadata only, never text) of one library or every library. */

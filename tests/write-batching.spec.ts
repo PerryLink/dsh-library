@@ -15,6 +15,7 @@ import { LibraryStore, libraryDomainSpec } from '../src/index.ts'
 import { putMany } from '../src/batch.ts'
 import { resolveConfig } from '../src/config.ts'
 import { HashEmbedder } from '../src/embedding.ts'
+import { documentIdOf } from '../src/ids.ts'
 
 /** Minimal table that counts every write call the store makes. */
 class CountingTable<K extends string, V> implements KvTable<K, V> {
@@ -166,6 +167,46 @@ describe('batched index writes', () => {
     expect(fake.chunks.size).toBe(0)
     expect(fake.documents.deleteCalls).toBe(1)
     expect(fake.purges.putCalls).toBe(1)
+  })
+
+  it('re-importing same content with a larger chunk window deletes stale trailing chunks', async () => {
+    const fake = fakeDomain()
+    const smallConfig = resolveConfig({ chunkSize: 40, chunkOverlap: 1 })
+    const largeConfig = resolveConfig({ chunkSize: 100, chunkOverlap: 1 })
+    const small = new LibraryStore(fake.domain, smallConfig, { embedder: new HashEmbedder(smallConfig.embedding.dims) })
+    const large = new LibraryStore(fake.domain, largeConfig, { embedder: new HashEmbedder(largeConfig.embedding.dims) })
+
+    const first = await small.add('docs', 'doc', CONTENT)
+    expect(first.chunks).toBe(5)
+    const second = await large.add('docs', 'doc', CONTENT)
+    expect(second.reused).toBe(false)
+    expect(second.chunks).toBeLessThan(first.chunks)
+    expect(fake.chunks.size).toBe(second.chunks)
+    await expect(large.search('docs', 'x')).resolves.toBeDefined()
+    expect(await large.remove('docs', second.documentId)).toMatchObject({ removedChunks: second.chunks, purgePassed: true })
+    expect(fake.chunks.size).toBe(0)
+  })
+
+  it('serializes remove behind an in-flight add of the same content', async () => {
+    const fake = fakeDomain()
+    const config = resolveConfig({ chunkSize: 40, chunkOverlap: 1 })
+    const real = new HashEmbedder(config.embedding.dims)
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const embedder = {
+      embed: async (texts: string[]) => {
+        await gate
+        return real.embed(texts)
+      },
+    } as unknown as HashEmbedder
+    const store = new LibraryStore(fake.domain, config, { embedder })
+    const adding = store.add('docs', 'doc', CONTENT)
+    const removing = store.remove('docs', documentIdOf(CONTENT))
+    release()
+    await adding
+    const removed = await removing
+    expect(removed.removedChunks).toBe(5)
+    expect(fake.chunks.size).toBe(0)
   })
 })
 
