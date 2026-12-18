@@ -6,13 +6,13 @@
 
 # dsh-library
 
-Current version `0.4.7`.
+Current version `0.4.8`.
 
 **Turn your local Markdown, text, PDF, and Word documents into a citable, verifiable retrieval library.**
 
 A local document knowledge base for DeepSeek Harness: import by path, chunk with a sliding window, embed locally, and get hybrid search results whose, `[n]` citations — and deletions — can be checked.
 
-Last verified on DeepSeek Harness `dsh-v0.3.0-rc.1` (2026-12-12).
+Last verified on DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
 
 [Install](#three-step-setup) · [Configuration](#configuration) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -283,7 +283,7 @@ The default path makes no model calls and no network requests; the cost is one s
 
 | Surface | Status |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (verified 2026-12-12; `engines.dsh` `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`; DSH peer ranges in [`docs/compatibility.md`](docs/compatibility.md)). Earlier baseline 2026-11-18 on `dsh-v0.2.2-rc.4`: dual typecheck rulers + 108 tests + self-contained/artifacts gates; home of the family's only exercised alpha.2 host smoke. |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (verified 2026-12-18; `engines.dsh` `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`; DSH peer ranges in [`docs/compatibility.md`](docs/compatibility.md)). Earlier baseline 2026-11-18 on `dsh-v0.2.2-rc.4`: dual typecheck rulers + 108 tests + self-contained/artifacts gates; home of the family's only exercised alpha.2 host smoke. |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | Storage | Any storage-domain backend (JSON or SQLite); the index lives in the host's storage domain |
 | Models | None required — the built-in embedder is deterministic hashing (zero downloads) |

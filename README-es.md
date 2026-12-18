@@ -6,15 +6,14 @@
 
 # dsh-library
 
-Versión actual `0.4.7`.
+Versión actual `0.4.8`.
 
 **Convierte tus documentos locales Markdown, de texto, PDF y Word en una biblioteca de recuperación citable y verificable.**
 
 Una base de conocimiento local de documentos para DeepSeek Harness: importa por ruta, trocea con ventana deslizante, incrusta localmente y obtén resultados de búsqueda híbrida cuyas citas, `[n]` —y cuyas eliminaciones— se pueden comprobar.
 
-Última verificación: DeepSeek Harness.
 
-Última verificación: DeepSeek Harness `dsh-v0.3.0-rc.1` (2026-12-12).
+Última verificación: DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
 
 [Instalar](#instalación-en-tres-pasos) · [Configuración](#configuración) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -284,7 +283,7 @@ La ruta por defecto no hace llamadas a modelos ni peticiones de red; el coste es
 
 | Superficie | Estado |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (verificado el 2026-12-12; `engines.dsh` `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`; rangos peer DSH en [`docs/compatibility.md`](docs/compatibility.md)). Base anterior del 2026-11-18 en `dsh-v0.2.2-rc.4`: doble typecheck + 89 pruebas + puertas self-contained/artifacts; único paquete de la familia con un smoke real de host alpha.2. |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (verificado el 2026-12-18; `engines.dsh` `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`; rangos peer DSH en [`docs/compatibility.md`](docs/compatibility.md)). Base anterior del 2026-11-18 en `dsh-v0.2.2-rc.4`: doble typecheck + 89 pruebas + puertas self-contained/artifacts; único paquete de la familia con un smoke real de host alpha.2. |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | Almacenamiento | Cualquier backend de storage-domain (JSON o SQLite); el índice vive en el dominio de almacenamiento del host |
 | Modelos | Ninguno requerido — el embedder integrado es hash determinista (cero descargas) |

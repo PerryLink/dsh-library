@@ -6,13 +6,13 @@
 
 # dsh-library
 
-当前版本 `0.4.7`。
+当前版本 `0.4.8`。
 
 **把本地 Markdown、纯文本、PDF 与 Word 文档变成带引用编号、可逐条核验的检索库。**
 
 面向 DeepSeek Harness 的本地文档知识库：按路径导入、滑窗切片、本地嵌入，混合检索返回带、`[n]` 标记的结果页，引用和删除都有可验证的落点。
 
-最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.1`（2026-12-12）。
+最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18）。
 
 [安装](#三步上手) · [配置](#配置) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -282,7 +282,7 @@ profile patch 覆盖示例：
 
 | 方面 | 状态 |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1`（2026-12-12 已核验；`engines.dsh` `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`；DSH peer 范围见 [`docs/compatibility.md`](docs/compatibility.md)）。2026-11-18 基线 `dsh-v0.2.2-rc.4`：双 typecheck 尺子 + 108 项测试 + self-contained/artifacts 门；全族唯一已实跑 alpha.2 宿主冒烟的仓。 |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18 已核验；`engines.dsh` `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`；DSH peer 范围见 [`docs/compatibility.md`](docs/compatibility.md)）。2026-11-18 基线 `dsh-v0.2.2-rc.4`：双 typecheck 尺子 + 108 项测试 + self-contained/artifacts 门；全族唯一已实跑 alpha.2 宿主冒烟的仓。 |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | 存储 | 任意 storage-domain 后端（JSON 或 SQLite）；索引存放在宿主的存储域中 |
 | 模型 | 无需任何模型——内置嵌入为确定性哈希（零下载） |

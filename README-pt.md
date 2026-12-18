@@ -6,15 +6,14 @@
 
 # dsh-library
 
-Versão atual `0.4.7`.
+Versão atual `0.4.8`.
 
 **Transforme seus documentos locais Markdown, de texto, PDF e Word em uma biblioteca de recuperação citável e verificável.**
 
 Uma base de conhecimento local de documentos para DeepSeek Harness: importe por caminho, fatie com janela deslizante, incruste localmente e obtenha resultados de busca híbrida cujas citações, `[n]` — e cujas remoções — podem ser conferidas.
 
-Última verificação: DeepSeek Harness.
 
-Última verificação: DeepSeek Harness `dsh-v0.3.0-rc.1` (2026-12-12).
+Última verificação: DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
 
 [Instalar](#instalação-em-três-passos) · [Configuração](#configuração) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -284,7 +283,7 @@ O caminho padrão não faz chamadas a modelos nem requisições de rede; o custo
 
 | Superfície | Estado |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (verificado em 2026-12-12; `engines.dsh` `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`; faixas peer DSH em [`docs/compatibility.md`](docs/compatibility.md)). Base anterior de 2026-11-18 em `dsh-v0.2.2-rc.4`: dupla checagem de tipos + 89 testes + portas self-contained/artifacts; único pacote da família com um smoke real de host alpha.2. |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (verificado em 2026-12-18; `engines.dsh` `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`; faixas peer DSH em [`docs/compatibility.md`](docs/compatibility.md)). Base anterior de 2026-11-18 em `dsh-v0.2.2-rc.4`: dupla checagem de tipos + 89 testes + portas self-contained/artifacts; único pacote da família com um smoke real de host alpha.2. |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | Armazenamento | Qualquer backend de storage-domain (JSON ou SQLite); o índice vive no domínio de armazenamento do host |
 | Modelos | Nenhum obrigatório — o embedder embutido é hash determinístico (zero downloads) |
