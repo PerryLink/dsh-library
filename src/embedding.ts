@@ -109,6 +109,7 @@ export async function embedWithCommand(
   dims: number,
   caps: { timeoutMs: number; graceMs: number; maxOutputBytes: number },
 ): Promise<number[][]> {
+  validateEmbedderCommand(argv)
   const payload = texts
     .map((text, index) => JSON.stringify({ index, text }))
     .join('\n')
@@ -150,6 +151,66 @@ export async function embedWithCommand(
       + (malformed > 0 ? `; ${malformed} malformed line(s)` : ''))
   }
   return texts.map((_, index) => answers.get(index)!)
+}
+
+/** Shell binaries blocked by default for external embedder commands. */
+const BLOCKED_SHELL_EXECUTABLES = new Set([
+  'sh', 'bash', 'zsh', 'dash', 'ksh', 'csh', 'fish',
+  'cmd', 'cmd.exe', 'powershell', 'powershell.exe', 'pwsh', 'pwsh.exe',
+])
+
+/** Shell metacharacters forbidden in embedder argv tokens. */
+const SHELL_METACHAR_RE = /[;&|`$<>\r\n]/u
+
+/**
+ * Validate an external embedder argv against shell-injection / raw-shell
+ * execution and an optional executable basename allowlist.
+ */
+export function validateEmbedderCommand(
+  argv: readonly string[],
+  allowlist?: readonly string[],
+): void {
+  if (argv.length === 0 || argv[0]!.trim() === '') {
+    throw new Error('dsh-library: embedder command must not be empty')
+  }
+  for (const token of argv) {
+    if (SHELL_METACHAR_RE.test(token)) {
+      throw new Error(`dsh-library: embedder command contains forbidden shell metacharacter in ${JSON.stringify(token)}`)
+    }
+  }
+  const rawBin = argv[0]!
+  const base = rawBin.split(/[\\/]/u).pop()?.toLowerCase() ?? ''
+  if (allowlist !== undefined && allowlist.length > 0) {
+    const allowed = new Set(allowlist.map(item => item.trim().toLowerCase()))
+    if (!allowed.has(base) && !allowed.has(rawBin.toLowerCase())) {
+      throw new Error(`dsh-library: embedder executable ${JSON.stringify(base)} is not in allowlist`)
+    }
+    return
+  }
+  if (BLOCKED_SHELL_EXECUTABLES.has(base)) {
+    throw new Error(`dsh-library: raw shell executable ${JSON.stringify(base)} is blocked for embedder command`)
+  }
+}
+
+/** Check whether stored document embedding metadata matches the active embedder. */
+export interface EmbeddingDriftCheck {
+  readonly drifted: boolean
+  readonly reason?: string
+}
+
+export function checkEmbeddingDrift(
+  storedModelId: string | undefined,
+  storedDims: number | undefined,
+  activeModelId: string,
+  activeDims: number,
+): EmbeddingDriftCheck {
+  if (storedModelId !== undefined && storedModelId !== activeModelId) {
+    return { drifted: true, reason: `model changed (${storedModelId} -> ${activeModelId})` }
+  }
+  if (storedDims !== undefined && storedDims !== activeDims) {
+    return { drifted: true, reason: `dimension changed (${storedDims} -> ${activeDims})` }
+  }
+  return { drifted: false }
 }
 
 /**

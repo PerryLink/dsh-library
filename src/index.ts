@@ -79,8 +79,10 @@ export const inject = ['storageDomain', 'tools', 'commands']
 
 export { Config, resolveConfig, LIBRARY_NAME } from './config.ts'
 export type { ResolvedConfig, EmbeddingConfig, SearchConfig, InjectionConfig, CitationConfig, PurgeConfig, DiagnoseConfig } from './config.ts'
-export { embedHash, cosine, splitCommandLine, HashEmbedder, CommandEmbedder, OllamaEmbedder, OpenAiEmbedder, probeOllama, resolveEmbedder } from './embedding.ts'
-export type { Embedder, EmbedderResolution } from './embedding.ts'
+export { embedHash, cosine, splitCommandLine, validateEmbedderCommand, checkEmbeddingDrift, HashEmbedder, CommandEmbedder, OllamaEmbedder, OpenAiEmbedder, probeOllama, resolveEmbedder } from './embedding.ts'
+export type { Embedder, EmbedderResolution, EmbeddingDriftCheck } from './embedding.ts'
+export { planIncrementalSync } from './sync.ts'
+export type { IndexedSyncDoc, ScannedSyncDoc, IncrementalSyncPlan } from './sync.ts'
 export { CHUNK_SIZE_BUCKETS, chunkSizeHistogram, chunkText, chunkHash, findDuplicateChunks } from './quality/chunk-visual.ts'
 export type { Chunk, ChunkSizeHistogram, ChunkDiagnostics } from './quality/chunk-visual.ts'
 export { checkDiversity, maximalMarginalRelevance } from './quality/diversity.ts'
@@ -112,6 +114,8 @@ const documentSchema = zod.object({
   createdAt: zod.number().int().nonnegative(),
   /** Embedder identity used for this document's vectors (absent on pre-0.3 indexes). */
   embedderId: zod.string().optional(),
+  /** Embedding vector dimensionality recorded at index time. */
+  embeddingDims: zod.number().int().positive().optional(),
   /** Chunk window used at import time (absent on pre-0.3 indexes). */
   chunkSize: zod.number().int().positive().optional(),
   /** Chunk overlap used at import time (absent on pre-0.3 indexes). */
@@ -483,6 +487,7 @@ export class LibraryStore {
       chars: content.length,
       createdAt: Date.now(),
       embedderId,
+      embeddingDims: this.deps.embedder.dims,
       chunkSize: this.config.chunkSize,
       chunkOverlap: this.config.chunkOverlap,
     })
