@@ -6,7 +6,7 @@
 
 # dsh-library
 
-Current version `0.4.8`.
+Current version `0.4.9`.
 
 **Turn your local Markdown, text, PDF, and Word documents into a citable, verifiable retrieval library.**
 
