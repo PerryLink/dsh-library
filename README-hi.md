@@ -6,7 +6,7 @@
 
 # dsh-library
 
-वर्तमान संस्करण `0.4.9`।
+वर्तमान संस्करण `0.4.10`।
 
 **अपने स्थानीय Markdown, टेक्स्ट, PDF और Word दस्तावेज़ों को उद्धरण-योग्य और सत्यापन-योग्य पुनर्प्राप्ति पुस्तकालय में बदलें।**
 
@@ -105,13 +105,15 @@ dsh plugin --profile <name> add dsh-library
 
 | टूल | टिप्पणियाँ |
 |---|---|
-| `library_add` | `{ path, library, name? }` → दस्तावेज़ id; `.md`/`.txt`/`.pdf`/`.docx` harness फ़ाइल-सेवा से पढ़े जाते हैं |
+| `library_add` | `{ path, library, name?, background? }` → दस्तावेज़ id या बैकग्राउंड jobId; `.md`/`.txt`/`.pdf`/`.docx` harness फ़ाइल-सेवा से पढ़े जाते हैं |
 | `library_remove` | `{ library, documentId }` → हटाने का सारांश + पर्ज निर्णय (अवशेष रिपोर्ट) |
 | `library_list` | `{ library? }` → दस्तावेज़ मेटाडेटा (कभी पाठ नहीं) |
 | `library_search` | `{ query, library, topK?, inject?, citeHint? }` → `[n]` चिह्नों सहित क्रमबद्ध हिट; `inject: true` कॉल करने वाले एजेंट में बीज डालता है |
 | `library_cite_check` | `{ library, query, answer }` → प्रति-उद्धरण वैध/अवैध निर्णय (फ़ज़ी + सिमेंटिक) |
 | `library_diagnose` | `{ library }` → चंक आँकड़े, डुप्लिकेट, स्व-पुनर्प्राप्ति, मध्य-दंड |
 | `/library [name]` | कमांड: प्रति पुस्तकालय दस्तावेज़/चंक सारांश |
+
+`library_add` डिफ़ॉल्ट रूप से सिंक्रोनस चलता है। जब दस्तावेज़ `maxSyncChunks` चंक (डिफ़ॉल्ट 360) से अधिक हो और होस्ट `ctx.jobs` तथा agent owner देता हो, तो तुरंत बैकग्राउंड जॉब हैंडल `{ kind: "background", jobId }` लौटाता है। प्रगति और स्थिति के लिए होस्ट का `job_output` पढ़ें (`job_list` सूची, `job_kill` रद्द); पूर्ण जॉब परिणाम में `documentId` होता है। वही फ़ाइल दोबारा चलाना सुरक्षित है: content-addressed reuse/retry कभी duplicate document नहीं बनाता।
 
 ### उदाहरण
 
@@ -164,6 +166,7 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 | `chunkSize` | `900` | स्लाइडिंग-विंडो चंक आकार वर्णों में (≤ 4000) |
 | `chunkOverlap` | `120` | लगातार विंडो के बीच ओवरलैप; `chunkSize` से छोटा होना चाहिए |
 | `maxFileBytes` | `5242880` | इससे बड़ी फ़ाइलें `library_add` पर अस्वीकार होती हैं |
+| `maxSyncChunks` | `360` | इससे अधिक चंक होने पर `library_add` स्वतः बैकग्राउंड जॉब बनता है (`ctx.jobs` और agent owner आवश्यक); `background: false` से सिंक्रोनस करें |
 | `embedding.preset` | `custom` | `hash` / `ollama` / `openai` / `custom`; केवल डिफ़ॉल्ट मान देता है, स्पष्ट फ़ील्ड प्राथमिक |
 | `embedding.provider` | `hash` | एम्बेडर बैकएंड: `hash` (अंतर्निहित, शून्य डाउनलोड), `command` (बाहरी उपप्रक्रिया, `embedding.command` आवश्यक), `ollama` (स्थानीय Ollama, अनुपलब्ध होने पर `hash` में डिग्रेड) या `openai` (OpenAI-संगत `/embeddings`) |
 | `embedding.openaiBaseUrl` / `openaiModel` | `https://api.openai.com/v1` / `text-embedding-3-small` | OpenAI-संगत एंडपॉइंट व मॉडल |
@@ -175,13 +178,14 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 | `injection.enabled` / `maxChars` | `true` / `12000` | `library_search` इंजेक्शन व्यवहार व बजट |
 
 <details>
-<summary>पूर्ण कॉन्फ़िगरेशन तालिका (18 कुंजी-समूह)</summary>
+<summary>पूर्ण कॉन्फ़िगरेशन तालिका (19 कुंजी-समूह)</summary>
 
 | कुंजी | डिफ़ॉल्ट | अर्थ |
 |---|---|---|
 | `chunkSize` | `900` | स्लाइडिंग-विंडो चंक आकार वर्णों में (≤ 4000) |
 | `chunkOverlap` | `120` | लगातार विंडो के बीच ओवरलैप; `chunkSize` से छोटा होना चाहिए |
 | `maxFileBytes` | `5242880` | इससे बड़ी फ़ाइलें `library_add` पर अस्वीकार होती हैं |
+| `maxSyncChunks` | `360` | इससे अधिक चंक होने पर `library_add` स्वतः बैकग्राउंड जॉब बनता है (`ctx.jobs` और agent owner आवश्यक); `background: false` से सिंक्रोनस करें |
 | `embedding.dims` | `256` | हैश-एम्बेडिंग आयाम (≥ 8) |
 | `embedding.preset` | `custom` | `hash` / `ollama` / `openai` / `custom`; केवल डिफ़ॉल्ट मान देता है, स्पष्ट फ़ील्ड प्राथमिक |
 | `embedding.provider` | `hash` | एम्बेडर बैकएंड: `hash` (अंतर्निहित, शून्य डाउनलोड), `command` (बाहरी उपप्रक्रिया, `embedding.command` आवश्यक), `ollama` (स्थानीय Ollama, अनुपलब्ध होने पर `hash` में डिग्रेड) या `openai` (OpenAI-संगत `/embeddings`) |

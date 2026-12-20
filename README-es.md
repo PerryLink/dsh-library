@@ -6,7 +6,7 @@
 
 # dsh-library
 
-Versión actual `0.4.9`.
+Versión actual `0.4.10`.
 
 **Convierte tus documentos locales Markdown, de texto, PDF y Word en una biblioteca de recuperación citable y verificable.**
 
@@ -105,13 +105,15 @@ Todos los plugins de PerryLink pueden explorarse en el mercado integrado de DSH 
 
 | Herramienta | Notas |
 |---|---|
-| `library_add` | `{ path, library, name? }` → id del documento; admite `.md`/`.txt`/`.pdf`/`.docx` a través del servicio de archivos del harness |
+| `library_add` | `{ path, library, name?, background? }` → id del documento o jobId en segundo plano; admite `.md`/`.txt`/`.pdf`/`.docx` a través del servicio de archivos del harness |
 | `library_remove` | `{ library, documentId }` → resumen de eliminación + veredicto de purga (residuo reportado) |
 | `library_list` | `{ library? }` → metadatos de documentos (nunca texto) |
 | `library_search` | `{ query, library, topK?, inject?, citeHint? }` → resultados ordenados con marcadores `[n]`; `inject: true` siembra el agente que llama |
 | `library_cite_check` | `{ library, query, answer }` → veredictos por cita válida/inválida (difuso + semántico) |
 | `library_diagnose` | `{ library }` → estadísticas de chunks, duplicados, auto-recuperación, penalización media |
 | `/library [name]` | Comando: resúmenes de documentos/chunks por biblioteca |
+
+`library_add` se ejecuta de forma síncrona por defecto. Cuando un documento supera `maxSyncChunks` chunks (360 por defecto) y el host ofrece `ctx.jobs` más un owner agente, devuelve de inmediato un handle de trabajo en segundo plano `{ kind: "background", jobId }`. Usa `job_output` del host para leer progreso y estado (`job_list` lista, `job_kill` cancela); el resultado completado incluye `documentId`. Volver a llamar al mismo archivo es seguro: la reutilización/reintento por hash de contenido nunca crea un documento duplicado.
 
 ### Ejemplos
 
@@ -164,6 +166,7 @@ Claves más usadas:
 | `chunkSize` | `900` | Tamaño del chunk en caracteres (ventana deslizante, ≤ 4000) |
 | `chunkOverlap` | `120` | Solapamiento entre ventanas; debe ser menor que `chunkSize` |
 | `maxFileBytes` | `5242880` | Archivos mayores se rechazan en `library_add` |
+| `maxSyncChunks` | `360` | Por encima de este número de chunks, `library_add` pasa a segundo plano (requiere `ctx.jobs` y un owner agente); `background: false` fuerza la ejecución síncrona |
 | `embedding.preset` | `custom` | `hash` / `ollama` / `openai` / `custom`; solo aporta valores por defecto, los campos explícitos mandan |
 | `embedding.provider` | `hash` | Backend del embedder: `hash` (integrado, cero descargas), `command` (subproceso externo, requiere `embedding.command`), `ollama` (Ollama local, probado y degradado a `hash` si es inalcanzable) o `openai` (`/embeddings` compatible con OpenAI) |
 | `embedding.openaiBaseUrl` / `openaiModel` | `https://api.openai.com/v1` / `text-embedding-3-small` | Endpoint y modelo compatibles con OpenAI |
@@ -175,13 +178,14 @@ Claves más usadas:
 | `injection.enabled` / `maxChars` | `true` / `12000` | Comportamiento y presupuesto de inyección de `library_search` |
 
 <details>
-<summary>Tabla de configuración completa (18 grupos de claves)</summary>
+<summary>Tabla de configuración completa (19 grupos de claves)</summary>
 
 | Clave | Por defecto | Significado |
 |---|---|---|
 | `chunkSize` | `900` | Tamaño del chunk en caracteres (ventana deslizante, ≤ 4000) |
 | `chunkOverlap` | `120` | Solapamiento entre ventanas; debe ser menor que `chunkSize` |
 | `maxFileBytes` | `5242880` | Archivos mayores se rechazan en `library_add` |
+| `maxSyncChunks` | `360` | Por encima de este número de chunks, `library_add` pasa a segundo plano (requiere `ctx.jobs` y un owner agente); `background: false` fuerza la ejecución síncrona |
 | `embedding.dims` | `256` | Dimensionalidad del hash embedding (≥ 8) |
 | `embedding.preset` | `custom` | `hash` / `ollama` / `openai` / `custom`; solo aporta valores por defecto, los campos explícitos mandan |
 | `embedding.provider` | `hash` | Backend del embedder: `hash` (integrado, cero descargas), `command` (subproceso externo, requiere `embedding.command`), `ollama` (Ollama local, probado y degradado a `hash` si es inalcanzable) o `openai` (`/embeddings` compatible con OpenAI) |

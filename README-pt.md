@@ -6,7 +6,7 @@
 
 # dsh-library
 
-Versão atual `0.4.9`.
+Versão atual `0.4.10`.
 
 **Transforme seus documentos locais Markdown, de texto, PDF e Word em uma biblioteca de recuperação citável e verificável.**
 
@@ -105,13 +105,15 @@ O `dsh-library` transforma documentos locais Markdown, de texto, PDF e Word em u
 
 | Ferramenta | Notas |
 |---|---|
-| `library_add` | `{ path, library, name? }` → id do documento; aceita `.md`/`.txt`/`.pdf`/`.docx` pelo serviço de arquivos do harness |
+| `library_add` | `{ path, library, name?, background? }` → id do documento ou jobId em segundo plano; aceita `.md`/`.txt`/`.pdf`/`.docx` pelo serviço de arquivos do harness |
 | `library_remove` | `{ library, documentId }` → resumo da remoção + veredicto de expurgo (resíduo reportado) |
 | `library_list` | `{ library? }` → metadados dos documentos (nunca texto) |
 | `library_search` | `{ query, library, topK?, inject?, citeHint? }` → resultados ordenados com marcadores `[n]`; `inject: true` semeia o agente chamador |
 | `library_cite_check` | `{ library, query, answer }` → veredictos por citação válida/inválida (difuso + semântico) |
 | `library_diagnose` | `{ library }` → estatísticas de chunks, duplicados, auto-recuperação, penalidade do meio |
 | `/library [name]` | Comando: resumos de documentos/chunks por biblioteca |
+
+`library_add` roda de forma síncrona por padrão. Quando um documento excede `maxSyncChunks` chunks (360 por padrão) e o host oferece `ctx.jobs` mais um owner agente, devolve imediatamente um handle de trabalho em segundo plano `{ kind: "background", jobId }`. Use `job_output` do host para ler progresso e status (`job_list` lista, `job_kill` cancela); o resultado concluído traz `documentId`. Chamar o mesmo arquivo novamente é seguro: reutilização/retentativa endereçada por conteúdo nunca cria um documento duplicado.
 
 ### Exemplos
 
@@ -164,6 +166,7 @@ Chaves mais usadas:
 | `chunkSize` | `900` | Tamanho do chunk em caracteres (janela deslizante, ≤ 4000) |
 | `chunkOverlap` | `120` | Sobreposição entre janelas; deve ser menor que `chunkSize` |
 | `maxFileBytes` | `5242880` | Arquivos maiores são rejeitados no `library_add` |
+| `maxSyncChunks` | `360` | Acima deste número de chunks, `library_add` roda em segundo plano (requer `ctx.jobs` e um owner agente); `background: false` força a execução síncrona |
 | `embedding.preset` | `custom` | `hash` / `ollama` / `openai` / `custom`; só fornece valores padrão, campos explícitos prevalecem |
 | `embedding.provider` | `hash` | Backend do embedder: `hash` (integrado, zero downloads), `command` (subprocesso externo, requer `embedding.command`), `ollama` (Ollama local, sondado e degradado para `hash` se inalcançável) ou `openai` (`/embeddings` compatível com OpenAI) |
 | `embedding.openaiBaseUrl` / `openaiModel` | `https://api.openai.com/v1` / `text-embedding-3-small` | Endpoint e modelo compatíveis com OpenAI |
@@ -175,13 +178,14 @@ Chaves mais usadas:
 | `injection.enabled` / `maxChars` | `true` / `12000` | Comportamento e orçamento de injeção do `library_search` |
 
 <details>
-<summary>Tabela completa de configuração (18 grupos de chaves)</summary>
+<summary>Tabela completa de configuração (19 grupos de chaves)</summary>
 
 | Chave | Padrão | Significado |
 |---|---|---|
 | `chunkSize` | `900` | Tamanho do chunk em caracteres (janela deslizante, ≤ 4000) |
 | `chunkOverlap` | `120` | Sobreposição entre janelas; deve ser menor que `chunkSize` |
 | `maxFileBytes` | `5242880` | Arquivos maiores são rejeitados no `library_add` |
+| `maxSyncChunks` | `360` | Acima deste número de chunks, `library_add` roda em segundo plano (requer `ctx.jobs` e um owner agente); `background: false` força a execução síncrona |
 | `embedding.dims` | `256` | Dimensionalidade do hash embedding (≥ 8) |
 | `embedding.preset` | `custom` | `hash` / `ollama` / `openai` / `custom`; só fornece valores padrão, campos explícitos prevalecem |
 | `embedding.provider` | `hash` | Backend do embedder: `hash` (integrado, zero downloads), `command` (subprocesso externo, requer `embedding.command`), `ollama` (Ollama local, sondado e degradado para `hash` se inalcançável) ou `openai` (`/embeddings` compatível com OpenAI) |

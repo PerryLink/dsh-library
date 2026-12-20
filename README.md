@@ -6,7 +6,7 @@
 
 # dsh-library
 
-当前版本 `0.4.9`。
+当前版本 `0.4.10`。
 
 **把本地 Markdown、纯文本、PDF 与 Word 文档变成带引用编号、可逐条核验的检索库。**
 
@@ -104,13 +104,15 @@ dsh plugin --profile <name> add dsh-library
 
 | 工具 | 说明 |
 |---|---|
-| `library_add` | `{ path, library, name? }` → 文档 id；支持 `.md`/`.txt`/`.pdf`/`.docx`，文件经 harness 文件系统服务读取 |
+| `library_add` | `{ path, library, name?, background? }` → 文档 id 或后台 jobId；支持 `.md`/`.txt`/`.pdf`/`.docx`，文件经 harness 文件系统服务读取 |
 | `library_remove` | `{ library, documentId }` → 删除摘要 + 清除判定（残留即报告） |
 | `library_list` | `{ library? }` → 文档元数据（绝不含正文） |
 | `library_search` | `{ query, library, topK?, inject?, citeHint? }` → 带 `[n]` 标记的排序命中；`inject: true` 注入调用 agent |
 | `library_cite_check` | `{ library, query, answer }` → 逐条引用有效/无效判定（模糊 + 语义） |
 | `library_diagnose` | `{ library }` → 切片统计、重复、自检索、中段惩罚 |
 | `/library [name]` | 命令：每个知识库的文档/切片摘要 |
+
+`library_add` 默认同步；当文档的切片数超过 `maxSyncChunks`（默认 360）且宿主提供 `ctx.jobs` 与 agent owner 时，自动返回后台任务 `{ kind: "background", jobId }`。用宿主的 `job_output` 查看进度与状态（`job_list` 列出、`job_kill` 取消）；任务完成的结果里包含 `documentId`。重复调用同一文件按内容哈希复用/重试，安全且不会产生重复文档。
 
 ### 示例
 
@@ -163,6 +165,7 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 | `chunkSize` | `900` | 滑窗切片大小（字符，≤ 4000） |
 | `chunkOverlap` | `120` | 相邻窗口重叠；必须小于 `chunkSize` |
 | `maxFileBytes` | `5242880` | 超过该大小的文件在 `library_add` 被拒绝 |
+| `maxSyncChunks` | `360` | 超过该切片数的 `library_add` 自动转后台任务（需 `ctx.jobs` 与 agent owner）；`background: false` 强制同步 |
 | `embedding.preset` | `custom` | `hash` / `ollama` / `openai` / `custom`；只填默认值，显式字段优先 |
 | `embedding.provider` | `hash` | 嵌入后端：`hash`（内置，零下载）、`command`（外部子进程）、`ollama`（本地，不可用降级回 hash）、`openai`（OpenAI 兼容 `/embeddings`） |
 | `embedding.openaiBaseUrl` / `openaiModel` | `https://api.openai.com/v1` / `text-embedding-3-small` | OpenAI 兼容端点与模型 |
@@ -174,13 +177,14 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 | `injection.enabled` / `maxChars` | `true` / `12000` | `library_search` 注入行为与预算 |
 
 <details>
-<summary>完整配置表（20 组键）</summary>
+<summary>完整配置表（21 组键）</summary>
 
 | 键 | 默认值 | 含义 |
 |---|---|---|
 | `chunkSize` | `900` | 滑窗切片大小（字符，≤ 4000） |
 | `chunkOverlap` | `120` | 相邻窗口重叠；必须小于 `chunkSize` |
 | `maxFileBytes` | `5242880` | 超过该大小的文件在 `library_add` 被拒绝 |
+| `maxSyncChunks` | `360` | 超过该切片数的 `library_add` 自动转后台任务（需 `ctx.jobs` 与 agent owner）；`background: false` 强制同步 |
 | `embedding.dims` | `256` | 哈希嵌入维度（≥ 8） |
 | `embedding.preset` | `custom` | `hash` / `ollama` / `openai` / `custom`；只填默认值，显式字段优先 |
 | `embedding.provider` | `hash` | 嵌入后端：`hash`（内置，零下载）、`command`（外部子进程）、`ollama`（本地，不可用降级回 hash）、`openai`（OpenAI 兼容 `/embeddings`） |

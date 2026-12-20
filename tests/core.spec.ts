@@ -13,8 +13,9 @@ import { libraryDomainSpec } from '../src/index.ts'
 
 describe('Config schema', () => {
   it('applies every default on an empty input', () => {
-    const resolved = Config({}) as { chunkSize: number; search: { topK: number }; embedding: { command: string } }
+    const resolved = Config({}) as { chunkSize: number; maxSyncChunks: number; search: { topK: number }; embedding: { command: string } }
     expect(resolved.chunkSize).toBe(900)
+    expect(resolved.maxSyncChunks).toBe(360)
     expect(resolved.search.topK).toBe(8)
     expect(resolved.embedding.command).toBe('')
   })
@@ -25,6 +26,11 @@ describe('Config schema', () => {
 
   it('fails loud on an oversized chunk window', () => {
     expect(() => resolveConfig({ chunkSize: 9999 })).toThrow(/chunkSize/u)
+  })
+
+  it('validates maxSyncChunks and rejects zero', () => {
+    expect(resolveConfig({ maxSyncChunks: 10 }).maxSyncChunks).toBe(10)
+    expect(() => resolveConfig({ maxSyncChunks: 0 })).toThrow(/maxSyncChunks/u)
   })
 
   it('fails loud on out-of-range search weights', () => {

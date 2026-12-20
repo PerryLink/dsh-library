@@ -17,6 +17,8 @@ export const DEFAULT_CHUNK_SIZE = 900
 export const DEFAULT_CHUNK_OVERLAP = 120
 /** Files larger than this are rejected with a clear error instead of being truncated. */
 export const DEFAULT_MAX_FILE_BYTES = 5 * 1024 * 1024
+/** Largest chunk count embedded synchronously by `library_add`; larger documents auto-background. */
+export const DEFAULT_MAX_SYNC_CHUNKS = 360
 /** Absolute safety bound on one stored chunk (chunkSize must stay below it). */
 export const MAX_CHUNK_CHARS = 4000
 /** Hash-embedding dimensionality used by the zero-download local embedder. */
@@ -189,6 +191,13 @@ export interface Config {
   chunkOverlap?: number
   /** Max bytes of one imported file; larger files fail with a clear error. */
   maxFileBytes?: number
+  /**
+   * Largest chunk count `library_add` embeds synchronously. A larger document
+   * starts a host background job (when `ctx.jobs` and an agent owner are
+   * available) and returns a job id immediately; pass `background: false` to
+   * force a synchronous import. Default 360.
+   */
+  maxSyncChunks?: number
   /** Embedding options (see {@link EmbeddingConfig}). */
   embedding?: EmbeddingConfig
   /** Search pipeline options (see {@link SearchConfig}). */
@@ -271,6 +280,7 @@ export interface ResolvedConfig {
   readonly chunkSize: number
   readonly chunkOverlap: number
   readonly maxFileBytes: number
+  readonly maxSyncChunks: number
   readonly embedding: ResolvedEmbeddingConfig
   readonly search: ResolvedSearchConfig
   readonly injection: ResolvedInjectionConfig
@@ -285,6 +295,7 @@ export const Config: z<Config> = z.object({
   chunkSize: z.number().default(DEFAULT_CHUNK_SIZE),
   chunkOverlap: z.number().default(DEFAULT_CHUNK_OVERLAP),
   maxFileBytes: z.number().default(DEFAULT_MAX_FILE_BYTES),
+  maxSyncChunks: z.number().default(DEFAULT_MAX_SYNC_CHUNKS),
   embedding: z.object({
     preset: z.union([z.const('hash'), z.const('ollama'), z.const('openai'), z.const('custom')]).default('custom'),
     dims: z.number(),
@@ -389,6 +400,7 @@ export function resolveConfig(config: Config = {}): ResolvedConfig {
   assertPositiveInteger('chunkSize', config.chunkSize ?? DEFAULT_CHUNK_SIZE)
   assertPositiveInteger('chunkOverlap', config.chunkOverlap ?? DEFAULT_CHUNK_OVERLAP)
   assertPositiveInteger('maxFileBytes', config.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES)
+  assertPositiveInteger('maxSyncChunks', config.maxSyncChunks ?? DEFAULT_MAX_SYNC_CHUNKS)
   const chunkSize = config.chunkSize ?? DEFAULT_CHUNK_SIZE
   const chunkOverlap = config.chunkOverlap ?? DEFAULT_CHUNK_OVERLAP
   if (chunkSize > MAX_CHUNK_CHARS) {
@@ -517,6 +529,7 @@ export function resolveConfig(config: Config = {}): ResolvedConfig {
     chunkSize,
     chunkOverlap,
     maxFileBytes: config.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES,
+    maxSyncChunks: config.maxSyncChunks ?? DEFAULT_MAX_SYNC_CHUNKS,
     embedding: {
       preset,
       dims,

@@ -14,6 +14,10 @@
         chunkOverlap: 120
         # Files larger than this (UTF-8 bytes) are rejected on library_add.
         maxFileBytes: 5242880
+        # Largest chunk count library_add embeds synchronously. Larger imports
+        # return a background job id when ctx.jobs and an agent owner are
+        # available; pass background:false to force a synchronous import.
+        maxSyncChunks: 360
         embedding:
           # Hash-embedding dimensionality (built-in embedder; >= 8). Larger
           # values trade memory for fewer bucket collisions.

@@ -176,6 +176,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.10] - 2026-12-20
+
+- **Background imports (issue #28).** Documents above the new `maxSyncChunks`
+  threshold now run `library_add` as a host background job when `ctx.jobs` and
+  an agent owner are available: the tool returns `{ kind: "background", jobId }`
+  immediately and reports `embedded <done>/<total> chunks` progress through
+  the job handle. The host `job_output` / `job_list` / `job_kill` tools expose
+  running/completed/failed/killed status and the final document id; cancelling
+  stops between embedding batches without writing a partial document, and
+  retrying the same file stays safe through content-addressed idempotence.
+  Small imports remain synchronous; `background: false` forces synchronous
+  processing, and explicit `background: true` fails loud when job services or
+  an agent owner are missing.
+- **Batched embedding progress.** Embedding is now issued in the configured
+  `embedding.maxBatchItems` batches so callers get observable progress and
+  cooperative cancellation between batches; store output is unchanged.
+- New `maxSyncChunks` config key (default 360), documented in all five READMEs
+  and `cordis.patch.yml`. `cordis.patch.yml` now ships the new default.
+
 ## [0.4.9] - 2026-12-20
 
 - Add v2 modules, tests and main-entry wiring.

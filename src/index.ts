@@ -77,7 +77,7 @@ export const name = 'dsh-library'
 /** Hard services: the durable index lives in the storage domain; tools and the command register here. */
 export const inject = ['storageDomain', 'tools', 'commands']
 
-export { Config, resolveConfig, LIBRARY_NAME } from './config.ts'
+export { Config, resolveConfig, LIBRARY_NAME, DEFAULT_MAX_SYNC_CHUNKS } from './config.ts'
 export type { ResolvedConfig, EmbeddingConfig, SearchConfig, InjectionConfig, CitationConfig, PurgeConfig, DiagnoseConfig } from './config.ts'
 export { embedHash, cosine, splitCommandLine, validateEmbedderCommand, checkEmbeddingDrift, HashEmbedder, CommandEmbedder, OllamaEmbedder, OpenAiEmbedder, probeOllama, resolveEmbedder } from './embedding.ts'
 export type { Embedder, EmbedderResolution, EmbeddingDriftCheck } from './embedding.ts'
@@ -222,6 +222,24 @@ export interface LibraryAddResult {
   readonly embeddedChunks: number
 }
 
+/** Options for one `library_add` run. */
+export interface LibraryAddOptions {
+  /** Cancels the run between embedding batches (safe: no writes happen before all batches finish). */
+  readonly signal?: AbortSignal
+  /** Reports embedding progress as `(embeddedChunks, totalChunks)` after each batch. */
+  readonly onProgress?: (embeddedChunks: number, totalChunks: number) => void
+}
+
+/** Immediate handle returned when `library_add` runs as a host background job. */
+export interface LibraryAddBackgroundResult {
+  readonly kind: 'background'
+  /** Host job id: poll with `job_output`, cancel with `job_kill`, list with `job_list`. */
+  readonly jobId: string
+  readonly library: string
+  readonly chunks: number
+  readonly chars: number
+}
+
 /** One `library_remove` outcome, including the purge verification. */
 export interface LibraryRemoveResult {
   readonly library: string
@@ -313,6 +331,19 @@ function assertLibraryName(library: string): string {
   return trimmed
 }
 
+/** Fail fast when a caller's abort signal already fired. */
+function abortIfRequested(signal: AbortSignal | undefined): void {
+  if (signal?.aborted === true) throw new Error('library_add aborted')
+}
+
+/** Reject a document larger than the configured byte cap before starting work. */
+function assertContentFits(content: string, maxFileBytes: number): void {
+  const bytes = Buffer.byteLength(content, 'utf8')
+  if (bytes > maxFileBytes) {
+    throw new Error(`document is ${bytes} bytes; the cap is ${maxFileBytes} (config maxFileBytes)`)
+  }
+}
+
 /** Bound one snippet for display: control characters stripped, length capped. */
 function snippetOf(text: string, maxChars = 200): string {
   const cleaned = text.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim()
@@ -397,10 +428,11 @@ export class LibraryStore {
    * @param library - target library name.
    * @param docName - display name.
    * @param content - full document text.
+   * @param options - optional abort signal and embedding progress callback.
    * @returns the add summary.
    */
-  async add(library: string, docName: string, content: string): Promise<LibraryAddResult> {
-    return this.enqueueMutation(() => this.addUnlocked(library, docName, content))
+  async add(library: string, docName: string, content: string, options: LibraryAddOptions = {}): Promise<LibraryAddResult> {
+    return this.enqueueMutation(() => this.addUnlocked(library, docName, content, options))
   }
 
   /**
@@ -422,12 +454,10 @@ export class LibraryStore {
   }
 
   /** The unsynchronized import body; callers go through {@link add}. */
-  private async addUnlocked(library: string, docName: string, content: string): Promise<LibraryAddResult> {
+  private async addUnlocked(library: string, docName: string, content: string, options: LibraryAddOptions): Promise<LibraryAddResult> {
     const trimmedLibrary = assertLibraryName(library)
-    const bytes = Buffer.byteLength(content, 'utf8')
-    if (bytes > this.config.maxFileBytes) {
-      throw new Error(`document is ${bytes} bytes; the cap is ${this.config.maxFileBytes} (config maxFileBytes)`)
-    }
+    assertContentFits(content, this.config.maxFileBytes)
+    abortIfRequested(options.signal)
     const documentId = documentIdOf(content)
     const embedderId = this.embedderIdentity()
     const existing = this.documents.get(documentKey(trimmedLibrary, documentId))
@@ -449,7 +479,19 @@ export class LibraryStore {
       }
     }
     const slices = chunkText(content, this.config.chunkSize, this.config.chunkOverlap)
-    const embeddings = await this.embed(slices.map(slice => slice.text))
+    // Embed in the configured batch size so callers can observe progress and
+    // cancel between batches; the embedder would otherwise batch internally
+    // without reporting either fact. The result is identical to one full call.
+    options.onProgress?.(0, slices.length)
+    const batchItems = Math.max(1, this.config.embedding.maxBatchItems)
+    const embeddings: number[][] = []
+    for (let index = 0; index < slices.length; index += batchItems) {
+      abortIfRequested(options.signal)
+      const batch = slices.slice(index, index + batchItems)
+      embeddings.push(...(await this.embed(batch.map(slice => slice.text))))
+      options.onProgress?.(Math.min(index + batchItems, slices.length), slices.length)
+    }
+    abortIfRequested(options.signal)
     const chunkIds = slices.map((_slice, index) => chunkIdOf(documentId, index))
     // Same content can be re-indexed under a different chunk window/embedder.
     // Chunk ids are <documentId>#<seq>, so a smaller new chunk set leaves the
@@ -949,42 +991,177 @@ export function allTools(services: LibraryServices) {
 }
 
 // Consumer — tool execute handlers consume the filesystem seam and the LibraryStore; the command handler reads store state.
+/** Host job producer face (optional service; structural for older host lines). */
+interface LibraryAddJobHandle {
+  append(text: string, options?: { channel?: 'stdout' | 'stderr' | 'log' }): void
+  updateProgress?(line: string): void
+}
+
+interface LibraryAddJobOutcomeLike {
+  status: 'completed' | 'killed' | 'failed'
+  detail?: string
+  result?: string
+  output?: string
+}
+
+interface LibraryAddJobHooksLike {
+  cancel(reason?: string): void
+  done: Promise<LibraryAddJobOutcomeLike>
+  readOutput?: () => string
+}
+
+interface LibraryAddJobsLike {
+  start(spec: {
+    kind: string
+    label: string
+    owner: string
+    run: (handle?: LibraryAddJobHandle) => LibraryAddJobHooksLike
+  }): string
+}
+
+/** Shared completion text for synchronous and background imports. */
+function renderAddResultText(result: LibraryAddResult): string {
+  const prefix = result.reused ? 'Reused' : 'Indexed'
+  const suffix = result.reused ? ' (identical content + embedder; 0 embed calls)' : `, ${result.embeddedChunks} chunk(s) embedded`
+  return `${prefix} ${JSON.stringify(result.name)} into library ${result.library}: ${result.chunks} chunk(s), ${result.chars} chars${suffix}. documentId: ${result.documentId}`
+}
+
+/** Discriminate the immediate background handle from the synchronous result. */
+function isBackgroundAddResult(result: LibraryAddResult | LibraryAddBackgroundResult): result is LibraryAddBackgroundResult {
+  return (result as { kind?: string }).kind === 'background'
+}
+
+/**
+ * Start a host background job for one `library_add`. The job owns its abort
+ * controller, reports embedding progress via the host job handle, and returns
+ * the same completion text as the synchronous path. Kept structural so the
+ * plugin still loads on hosts whose optional jobs service is absent.
+ */
+function startBackgroundAdd(
+  store: LibraryStore,
+  jobs: LibraryAddJobsLike,
+  owner: string,
+  docName: string,
+  content: string,
+  library: string,
+  chunks: number,
+): LibraryAddBackgroundResult {
+  const abort = new AbortController()
+  const progress: string[] = []
+  const jobId = jobs.start({
+    kind: 'library-add',
+    label: `library_add ${library} (${chunks} chunks)`,
+    owner,
+    run: (handle?: LibraryAddJobHandle): LibraryAddJobHooksLike => {
+      const emit = (line: string): void => {
+        progress.push(line)
+        handle?.append(line)
+      }
+      emit(`library_add ${library}: started (${chunks} chunk(s), ${content.length} chars)`)
+      handle?.updateProgress?.('starting')
+      const done = (async (): Promise<LibraryAddJobOutcomeLike> => {
+        try {
+          const result = await store.add(library, docName, content, {
+            signal: abort.signal,
+            onProgress: (embedded, total) => handle?.updateProgress?.(`embedded ${embedded}/${total} chunks`),
+          })
+          const rendered = renderAddResultText(result)
+          emit(rendered)
+          return {
+            status: 'completed',
+            detail: result.reused ? `reused ${result.chunks} chunk(s)` : `indexed ${result.chunks} chunk(s)`,
+            result: rendered,
+            output: rendered,
+          }
+        } catch (error) {
+          const aborted = abort.signal.aborted
+          const message = error instanceof Error ? error.message : String(error)
+          emit(aborted ? `cancelled: ${message}` : `failed: ${message}`)
+          return aborted
+            ? { status: 'killed', detail: 'cancelled' }
+            : { status: 'failed', detail: message }
+        }
+      })()
+      // `readOutput` is the pre-0.1.7 progress cursor and `output` is the
+      // pre-0.1.7 final-text field; the 0.1.7+ host uses the ring and the
+      // one-shot `result`. Emitting both keeps older declared lines working.
+      return {
+        cancel: () => { abort.abort() },
+        done,
+        readOutput: () => progress.splice(0).join('\n'),
+      } as LibraryAddJobHooksLike
+    },
+  })
+  return { kind: 'background', jobId: String(jobId), library, chunks, chars: content.length }
+}
+
 /** `library_add` — import one md/txt/PDF/docx document by path into a library. */
 function libraryAddTool(services: LibraryServices) {
   const { store, ctx, config } = services
   return defineTool({
     name: 'library_add',
     description:
-      'Import a local markdown, plain-text, PDF, or Word .docx document into the dsh-library knowledge base: extract text where needed, chunk it, embed it, and index it under a library name. The file must be readable through the harness filesystem service and stay under the configured size cap. Extraction failures and documents with no extractable text fail the call. Returns the document id later used by library_remove/library_list.',
+      'Import a local markdown, plain-text, PDF, or Word .docx document into the dsh-library knowledge base: extract text where needed, chunk it, embed it, and index it under a library name. The file must be readable through the harness filesystem service and stay under the configured size cap. Extraction failures and documents with no extractable text fail the call. Small imports return the document id synchronously. Imports above config maxSyncChunks (or calls with background: true) start a host background job and return {kind: "background", jobId} immediately; follow progress with job_output (or job_list/job_kill), and the completed job result carries the document id later used by library_remove/library_list.',
     parameters: {
       path: { type: 'string' as const, description: 'Path to the .md/.txt/.pdf/.docx file (workspace-relative or absolute).', required: true as const },
       library: { type: 'string' as const, description: 'Target library name (lowercase letters, digits, hyphens).', required: true as const },
       name: { type: 'string' as const, description: 'Optional display name; defaults to the content-derived id.' },
+      background: { type: 'boolean' as const, description: 'Force a host background job and return a job id immediately. Omitted: automatically backgrounded when the document exceeds config maxSyncChunks and ctx.jobs plus an agent owner are available. false: force synchronous import.' },
     },
     output: {
       schema: {
-        type: 'object' as const,
-        properties: {
-          ok: { type: 'boolean' as const, const: true },
-          library: { type: 'string' as const },
-          documentId: { type: 'string' as const },
-          name: { type: 'string' as const },
-          chunks: { type: 'integer' as const },
-          chars: { type: 'integer' as const },
-          reused: { type: 'boolean' as const },
-          embeddedChunks: { type: 'integer' as const },
-        },
-        additionalProperties: false,
+        oneOf: [
+          {
+            type: 'object' as const,
+            properties: {
+              ok: { type: 'boolean' as const, const: true },
+              library: { type: 'string' as const },
+              documentId: { type: 'string' as const },
+              name: { type: 'string' as const },
+              chunks: { type: 'integer' as const },
+              chars: { type: 'integer' as const },
+              reused: { type: 'boolean' as const },
+              embeddedChunks: { type: 'integer' as const },
+            },
+            additionalProperties: false,
+          },
+          {
+            type: 'object' as const,
+            properties: {
+              kind: { type: 'string' as const, const: 'background', required: true as const },
+              jobId: { type: 'string' as const, required: true as const },
+              library: { type: 'string' as const, required: true as const },
+              chunks: { type: 'integer' as const, required: true as const },
+              chars: { type: 'integer' as const, required: true as const },
+            },
+            additionalProperties: false,
+          },
+        ],
       },
       render(_args, value) {
-        const result = value as LibraryAddResult
-        const prefix = result.reused ? 'Reused' : 'Indexed'
-        const suffix = result.reused ? ' (identical content + embedder; 0 embed calls)' : `, ${result.embeddedChunks} chunk(s) embedded`
-        return [{ type: 'text' as const, text: `${prefix} ${JSON.stringify(result.name)} into library ${result.library}: ${result.chunks} chunk(s), ${result.chars} chars${suffix}. documentId: ${result.documentId}` }]
+        const result = value as LibraryAddResult | LibraryAddBackgroundResult
+        if (isBackgroundAddResult(result)) {
+          return [{ type: 'text' as const, text: `Started background library_add for library ${result.library}: ${result.chunks} chunk(s), ${result.chars} chars. jobId: ${result.jobId}. Follow with job_output; cancel with job_kill; the completed document id appears in the job result.` }]
+        }
+        return [{ type: 'text' as const, text: renderAddResultText(result) }]
       },
     },
     async execute(args, exec) {
-      const parsed = args as { path: string; library: string; name?: string }
+      const parsed = args as { path: string; library: string; name?: string; background?: boolean }
+      const library = assertLibraryName(parsed.library)
+      const rawJobs = ctx.get('jobs')
+      const jobs = rawJobs === undefined
+        ? undefined
+        : ( typeof (rawJobs as { start?: unknown }).start === 'function' ? rawJobs as unknown as LibraryAddJobsLike : undefined )
+      const owner = exec.agent === undefined ? undefined : String(exec.agent.id)
+      if (parsed.background === true) {
+        if (jobs === undefined) {
+          throw new Error('background mode requires the ctx.jobs service (shipped in dsh-base); rerun without background: true')
+        }
+        if (owner === undefined) {
+          throw new Error('background mode requires an agent-owned execution; rerun without background: true')
+        }
+      }
       if (ctx.get('fs') === undefined) {
         throw new Error('ctx.fs is not mounted — library_add cannot read local files')
       }
@@ -1004,7 +1181,19 @@ function libraryAddTool(services: LibraryServices) {
         const bytes = await fs.readBytes(target, exec.signal, config.maxFileBytes)
         content = format === 'pdf' ? await extractPdfText(bytes, target.displayPath) : await extractDocxText(bytes, target.displayPath)
       }
-      return { ok: true as const, ...(await store.add(parsed.library, parsed.name ?? parsed.path, content)) }
+      assertContentFits(content, config.maxFileBytes)
+      const docName = parsed.name ?? parsed.path
+      if (parsed.background === true && jobs !== undefined && owner !== undefined) {
+        const chunks = chunkText(content, config.chunkSize, config.chunkOverlap).length
+        return startBackgroundAdd(store, jobs, owner, docName, content, library, chunks)
+      }
+      if (parsed.background !== false && jobs !== undefined && owner !== undefined) {
+        const chunks = chunkText(content, config.chunkSize, config.chunkOverlap).length
+        if (chunks > config.maxSyncChunks) {
+          return startBackgroundAdd(store, jobs, owner, docName, content, library, chunks)
+        }
+      }
+      return { ok: true as const, ...(await store.add(library, docName, content, { signal: exec.signal })) }
     },
   })
 }

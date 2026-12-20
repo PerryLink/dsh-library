@@ -6,7 +6,7 @@
 
 # dsh-library
 
-Current version `0.4.9`.
+Current version `0.4.10`.
 
 **Turn your local Markdown, text, PDF, and Word documents into a citable, verifiable retrieval library.**
 
@@ -100,13 +100,15 @@ Every PerryLink plugin is listed in the built-in DSH Desktop market: **Market �
 
 | Tool | Notes |
 |---|---|
-| `library_add` | `{ path, library, name? }` → document id; accepts `.md`/`.txt`/`.pdf`/`.docx` through the harness filesystem service |
+| `library_add` | `{ path, library, name?, background? }` → document id or background jobId; accepts `.md`/`.txt`/`.pdf`/`.docx` through the harness filesystem service |
 | `library_remove` | `{ library, documentId }` → removal summary + purge verdict (residue reported) |
 | `library_list` | `{ library? }` → document metadata (never text) |
 | `library_search` | `{ query, library, topK?, inject?, citeHint? }` → ranked hits with `[n]` markers; `inject: true` seeds the calling agent |
 | `library_cite_check` | `{ library, query, answer }` → per-citation valid/invalid verdicts (fuzzy + semantic) |
 | `library_diagnose` | `{ library }` → chunk stats, duplicates, self-retrieval, middle penalty |
 | `/library [name]` | Command: per-library document/chunk summaries |
+
+`library_add` runs synchronously by default. When a document exceeds `maxSyncChunks` chunks (default 360) and the host exposes `ctx.jobs` plus an agent owner, it returns a background job handle `{ kind: "background", jobId }` immediately. Use the host's `job_output` to read progress and status (`job_list` lists jobs, `job_kill` cancels); the completed job result carries `documentId`. Re-running the same file is safe: content-addressed reuse/retry never creates a duplicate document.
 
 ### Examples
 
@@ -163,6 +165,7 @@ Most-used keys:
 | `chunkSize` | `900` | Sliding-window chunk size in characters (≤ 4000) |
 | `chunkOverlap` | `120` | Overlap between consecutive windows; must be smaller than `chunkSize` |
 | `maxFileBytes` | `5242880` | Files larger than this are rejected on `library_add` |
+| `maxSyncChunks` | `360` | Chunk counts above this auto-background `library_add` (requires `ctx.jobs` and an agent owner); `background: false` forces sync |
 | `embedding.preset` | `custom` | `hash` / `ollama` / `openai` / `custom`; fills defaults, explicit fields win |
 | `embedding.provider` | `hash` | Embedder backend: `hash` (built-in), `command` (subprocess), `ollama` (local, degrades to hash), or `openai` (OpenAI-compatible `/embeddings`) |
 | `embedding.openaiBaseUrl` / `openaiModel` | `https://api.openai.com/v1` / `text-embedding-3-small` | OpenAI-compatible endpoint and model |
@@ -174,13 +177,14 @@ Most-used keys:
 | `injection.enabled` / `maxChars` | `true` / `12000` | `library_search` inject behavior and budget |
 
 <details>
-<summary>Full configuration table (18 key groups)</summary>
+<summary>Full configuration table (19 key groups)</summary>
 
 | Key | Default | Meaning |
 |---|---|---|
 | `chunkSize` | `900` | Sliding-window chunk size in characters (≤ 4000) |
 | `chunkOverlap` | `120` | Overlap between consecutive windows; must be smaller than `chunkSize` |
 | `maxFileBytes` | `5242880` | Files larger than this are rejected on `library_add` |
+| `maxSyncChunks` | `360` | Chunk counts above this auto-background `library_add` (requires `ctx.jobs` and an agent owner); `background: false` forces sync |
 | `embedding.dims` | `256` | Hash-embedding dimensionality (≥ 8) |
 | `embedding.preset` | `custom` | `hash` / `ollama` / `openai` / `custom`; fills defaults, explicit fields win |
 | `embedding.provider` | `hash` | Embedder backend: `hash` (built-in), `command` (subprocess), `ollama` (local, degrades to hash), or `openai` (OpenAI-compatible `/embeddings`) |
