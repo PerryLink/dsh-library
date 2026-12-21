@@ -1,6 +1,6 @@
 {
   "name": "dsh-library",
-  "version": "0.4.10",
+  "version": "0.4.11",
   "description": "Local document knowledge base for DeepSeek Harness: library_add/remove/list, hybrid semantic+keyword search with diversity re-ranking, citation-aware injection, cite-check, and diagnose — SQLite-backed index, local embedding, zero model downloads.",
   "repository": {
     "type": "git",

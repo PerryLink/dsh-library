@@ -6,7 +6,7 @@
 
 # dsh-library
 
-Versão atual `0.4.10`.
+Versão atual `0.4.11`.
 
 **Transforme seus documentos locais Markdown, de texto, PDF e Word em uma biblioteca de recuperação citável e verificável.**
 
