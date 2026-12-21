@@ -3,7 +3,7 @@
 # Every key below is a Config field (Schemastery schema); invalid values fail
 # the profile load loudly. See README.md "Configuration" for the full table.
 - insert:
-    - id: dsh-library
+    - id: perrylink-library
       name: dsh-library
       config:
         # Sliding-window chunk size in characters (chunks are the retrieval
