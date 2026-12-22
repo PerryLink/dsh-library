@@ -13,6 +13,10 @@
 DSH `>=0.3.0-rc.4 <0.4.0-0` (verified `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Community plugin, unaffiliated with DeepSeek · [简体中文](README.md) | English
 <!-- /automd:compat -->
 
+<!-- automd:npm-downloads -->
+> npm total downloads: **24,391** (2026-08-16 to 2026-12-21, [official API](https://api.npmjs.org/downloads/point/2026-08-16:2026-12-21/dsh-library); raw npm count incl. CI/mirrors/bots)
+<!-- /automd:npm-downloads -->
+
 ```sh
 dsh plugin --profile web add dsh-library
 ```
