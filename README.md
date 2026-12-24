@@ -10,7 +10,7 @@
 *Local document knowledge base for DeepSeek Harness: hybrid semantic+keyword search, MMR diversity re-ranking, citation verification, and purge probing with zero model downloads.*
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0`（已验证 `v0.3.0-rc.4`） · Node `>=24.9.0 <25` · Apache-2.0 · 社区插件，与 DeepSeek 官方无关 · 简体中文 | [English](README-en.md)
+DSH `>=0.4.0-alpha.1 <0.5.0-0`（已验证 `v0.4.0-alpha.1`） · Node `>=24.9.0 <25` · Apache-2.0 · 社区插件，与 DeepSeek 官方无关 · 简体中文 | [English](README-en.md)
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
