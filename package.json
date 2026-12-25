@@ -134,7 +134,7 @@
   "dependencies": {
     "mammoth": "1.13.1",
     "pdfjs-dist": "6.5.438",
-    "zod": "4.6.6"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.2-alpha.3",
