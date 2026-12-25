@@ -154,7 +154,7 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 
 - 社区分发与文档：[Gitee 镜像](https://gitee.com/perrylink/dsh-library) · [dshfind 插件页](https://dshfind.com/plugins/PerryLink/dsh-library) · [OpenSSF Scorecard](https://securityscorecards.dev/viewer/?uri=github.com/PerryLink/dsh-library) · [DSH Market](https://dsh.market/) · [生态实测知识库](https://perrylink.github.io/dsh-plugin-guide/)
 - 1024 商店渠道：`npm i -g dsh1024 && dsh1024 plugin --profile web add dsh-library`
-- PerryLink 全部 99 个插件目录见 [插件家族列表](docs/family.md)。
+- PerryLink 完整插件家族目录见 [插件家族列表](docs/family.md)（总数以 `dsh-kit/data/repos.json` 与 `dsh-family-catalog` 实时数据为准）。
 
 ## 开发与许可证
 
