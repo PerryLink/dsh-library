@@ -10,7 +10,7 @@
 *把本地 Markdown、纯文本、PDF 与 Word 文档变成带引用编号、可逐条核验的检索库。*
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0` (verificado `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Plugin comunitário, sem afiliação com a DeepSeek · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | Português | [हिन्दी](README-hi.md)
+DSH `>=0.3.0-rc.4 <0.5.0-0` (verificado `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Plugin comunitário, sem afiliação com a DeepSeek · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | Português | [हिन्दी](README-hi.md)
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -129,7 +129,7 @@ Todos os parâmetros são campos `Config` do Schemastery. As 10 chaves mais comu
 
 | Dimensão | Status |
 |---|---|
-| **Host** | DeepSeek Harness `>=0.3.0-rc.4 <0.4.0-0` (verificado em `v0.3.0-rc.4`; veja [docs/compatibility.md](docs/compatibility.md)) |
+| **Host** | DeepSeek Harness `>=0.3.0-rc.4 <0.5.0-0` (verificado em `v0.3.0-rc.4`; veja [docs/compatibility.md](docs/compatibility.md)) |
 | **Node.js** | `>=24.9.0 <25` (também testado historicamente em `^22.19.0 \|\| >=24.9.0`) |
 | **Armazenamento** | Qualquer backend `storage-domain` do host (JSON ou SQLite) |
 | **Modelos** | Zero downloads de modelos necessários (embeddings hash determinísticos embutidos) |

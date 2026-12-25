@@ -10,7 +10,7 @@
 *把本地 Markdown、纯文本、PDF 与 Word 文档变成带引用编号、可逐条核验的检索库。*
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0` (सत्यापित `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · कम्युनिटी प्लगइन, DeepSeek से संबद्ध नहीं · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | [Português](README-pt.md) | हिन्दी
+DSH `>=0.3.0-rc.4 <0.5.0-0` (सत्यापित `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · कम्युनिटी प्लगइन, DeepSeek से संबद्ध नहीं · [简体中文](README.md) | [English](README-en.md) | [Español](README-es.md) | [Português](README-pt.md) | हिन्दी
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -129,7 +129,7 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 
 | आयाम | स्थिति |
 |---|---|
-| **होस्ट** | DeepSeek Harness `>=0.3.0-rc.4 <0.4.0-0` (`v0.3.0-rc.4` पर सत्यापित; देखें [docs/compatibility.md](docs/compatibility.md)) |
+| **होस्ट** | DeepSeek Harness `>=0.3.0-rc.4 <0.5.0-0` (`v0.3.0-rc.4` पर सत्यापित; देखें [docs/compatibility.md](docs/compatibility.md)) |
 | **Node.js** | `>=24.9.0 <25` (ऐतिहासिक रूप से `^22.19.0 \|\| >=24.9.0` पर भी परीक्षित) |
 | **स्टोरेज** | कोई भी होस्ट `storage-domain` बैकएंड (JSON या SQLite) |
 | **मॉडल** | शून्य मॉडल डाउनलोड आवश्यक (अंतर्निहित निर्धारक हैश एम्बेडिंग) |

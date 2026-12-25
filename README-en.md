@@ -10,7 +10,7 @@
 *把本地 Markdown、纯文本、PDF 与 Word 文档变成带引用编号、可逐条核验的检索库。*
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0` (verified `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Community plugin, unaffiliated with DeepSeek · [简体中文](README.md) | English
+DSH `>=0.3.0-rc.4 <0.5.0-0` (verified `v0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Community plugin, unaffiliated with DeepSeek · [简体中文](README.md) | English
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -129,7 +129,7 @@ All knobs are Schemastery `Config` fields. The 10 most common keys are below; se
 
 | Dimension | Status |
 |---|---|
-| **Host** | DeepSeek Harness `>=0.3.0-rc.4 <0.4.0-0` (verified on `v0.3.0-rc.4`; see [docs/compatibility.md](docs/compatibility.md)) |
+| **Host** | DeepSeek Harness `>=0.3.0-rc.4 <0.5.0-0` (verified on `v0.3.0-rc.4`; see [docs/compatibility.md](docs/compatibility.md)) |
 | **Node.js** | `>=24.9.0 <25` (also tested historically on `^22.19.0 \|\| >=24.9.0`) |
 | **Storage** | Any host `storage-domain` backend (JSON or SQLite) |
 | **Models** | Zero model downloads required (built-in deterministic hash embeddings) |
