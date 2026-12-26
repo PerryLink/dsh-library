@@ -37,8 +37,10 @@ dsh plugin --profile web add dsh-library
 # or git channel: dsh plugin --profile web add github:PerryLink/dsh-library
 # or local tarball: dsh plugin --profile web add ./dsh-library-<version>.tgz
 
-# 2. Verify the profile row is mounted
+# 2. Verify the profile row is mounted (macOS / Linux)
 dsh --profile web --dump-config | grep -A2 'id: dsh-library'
+# Windows PowerShell
+dsh --profile web --dump-config | Select-String 'id: dsh-library' -Context 0,2
 ```
 
 Then ask the agent to ingest a document and answer with citations:
@@ -153,7 +155,6 @@ All knobs are Schemastery `Config` fields. The 10 most common keys are below; se
 ## Ecosystem & Interoperability
 
 - Distribution & guides: [Gitee Mirror](https://gitee.com/perrylink/dsh-library) · [dshfind](https://dshfind.com/plugins/PerryLink/dsh-library) · [OpenSSF Scorecard](https://securityscorecards.dev/viewer/?uri=github.com/PerryLink/dsh-library) · [DSH Market](https://dsh.market/) · [Plugin Guide](https://perrylink.github.io/dsh-plugin-guide/)
-- 1024 Store channel: `npm i -g dsh1024 && dsh1024 plugin --profile web add dsh-library`
 - Full catalog of all 99 PerryLink plugins: [Plugin Family](docs/family.md).
 
 ## Development & License

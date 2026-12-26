@@ -37,8 +37,10 @@ dsh plugin --profile web add dsh-library
 # 或 git 通道：dsh plugin --profile web add github:PerryLink/dsh-library
 # 或 tarball：dsh plugin --profile web add ./dsh-library-<version>.tgz
 
-# 2. 验证 profile 行已挂载
+# 2. 验证 profile 行已挂载（macOS / Linux）
 dsh --profile web --dump-config | grep -A2 'id: dsh-library'
+# Windows PowerShell
+dsh --profile web --dump-config | Select-String 'id: dsh-library' -Context 0,2
 ```
 
 安装后即可直接让 agent 导入文档并带引用编号提问：
@@ -129,7 +131,7 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 
 | 维度 | 说明 |
 |---|---|
-| **宿主版本** | DeepSeek Harness `>=0.3.0-rc.4 <0.4.0-0`（已于 `v0.3.0-rc.4` 验证；历史 peer 范围见 [docs/compatibility.md](docs/compatibility.md)） |
+| **宿主版本** | DeepSeek Harness `>=0.3.0-rc.4 <0.4.0-0 \|\| >=0.4.0-alpha.1 <0.5.0-0`（历史 peer 范围见 [docs/compatibility.md](docs/compatibility.md)） |
 | **Node.js** | `>=24.9.0 <25`（历史兼容 `^22.19.0 \|\| >=24.9.0`） |
 | **存储后端** | 任意宿主 `storage-domain` 后端（JSON 或 SQLite） |
 | **模型依赖** | 零模型依赖（默认确定性哈希嵌入，零下载） |
@@ -153,7 +155,6 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 ## 生态与互操作
 
 - 社区分发与文档：[Gitee 镜像](https://gitee.com/perrylink/dsh-library) · [dshfind 插件页](https://dshfind.com/plugins/PerryLink/dsh-library) · [OpenSSF Scorecard](https://securityscorecards.dev/viewer/?uri=github.com/PerryLink/dsh-library) · [DSH Market](https://dsh.market/) · [生态实测知识库](https://perrylink.github.io/dsh-plugin-guide/)
-- 1024 商店渠道：`npm i -g dsh1024 && dsh1024 plugin --profile web add dsh-library`
 - PerryLink 完整插件家族目录见 [插件家族列表](docs/family.md)（总数以 `dsh-kit/data/repos.json` 与 `dsh-family-catalog` 实时数据为准）。
 
 ## 开发与许可证

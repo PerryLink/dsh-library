@@ -39,6 +39,8 @@ dsh plugin --profile web add dsh-library
 
 # 2. Verificar que la fila del perfil está montada
 dsh --profile web --dump-config | grep -A2 'id: dsh-library'
+# Windows PowerShell
+dsh --profile web --dump-config | Select-String 'id: dsh-library'
 ```
 
 Después pide al agente que ingiera un documento y responda con citas:
@@ -153,7 +155,6 @@ Todos los parámetros son campos `Config` de Schemastery. A continuación se mue
 ## Ecosistema e interoperabilidad
 
 - Distribución y guías: [Espejo Gitee](https://gitee.com/perrylink/dsh-library) · [dshfind](https://dshfind.com/plugins/PerryLink/dsh-library) · [OpenSSF Scorecard](https://securityscorecards.dev/viewer/?uri=github.com/PerryLink/dsh-library) · [DSH Market](https://dsh.market/) · [Guía de plugins](https://perrylink.github.io/dsh-plugin-guide/)
-- Canal 1024 Store: `npm i -g dsh1024 && dsh1024 plugin --profile web add dsh-library`
 - Catálogo completo de los 99 plugins de PerryLink: [Familia de plugins](docs/family.md).
 
 ## Desarrollo y licencia
