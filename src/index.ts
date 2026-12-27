@@ -49,6 +49,14 @@ declare module '@deepseek-ai/dsh-llm' {
     'dsh-library': { kind: 'dsh-library' } & ContextFormed
   }
 }
+
+// DSH 0.4.0-alpha.3 / 0.4.0-rc.1 moved MessageSourceMap augmentation to '@deepseek-ai/dsh-llm/types'.
+declare module '@deepseek-ai/dsh-llm/types' {
+  interface MessageSourceMap {
+    /** This plugin's model-visible retrieval injection (the `library/inject` page). */
+    'dsh-library': { kind: 'dsh-library' } & ContextFormed
+  }
+}
 import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
@@ -920,7 +928,8 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // INACTIVE_EFFECT and the tool/command registrations would be lost (and a
   // remount would re-open the domain on top of a live one). Stop here instead:
   // the domain effect above already closed the handle with the fiber.
-  if (ctx.fiber.uid === null) return
+  const fiber = (ctx as { fiber?: { uid?: number | null; signal?: AbortSignal } }).fiber
+  if (ctx.fiber.uid === null || fiber?.signal?.aborted) return
   // Observe (never infer) whether this host stamps the `ignorable` envelope:
   // append one audit event on a throwaway session and read the record back.
   // Fail closed to 'unsupported' on any error — the probe must never make the
@@ -939,6 +948,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   } catch {
     adoptMarkerSupport('unsupported')
   }
+  if (ctx.fiber.uid === null || fiber?.signal?.aborted) return
   const store = new LibraryStore(domain, resolved, deps)
   const services: LibraryServices = { ctx, config: resolved, store }
 

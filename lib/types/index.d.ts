@@ -42,6 +42,14 @@ declare module '@deepseek-ai/dsh-llm' {
         } & ContextFormed;
     }
 }
+declare module '@deepseek-ai/dsh-llm/types' {
+    interface MessageSourceMap {
+        /** This plugin's model-visible retrieval injection (the `library/inject` page). */
+        'dsh-library': {
+            kind: 'dsh-library';
+        } & ContextFormed;
+    }
+}
 import { Config, type ResolvedConfig } from './config.js';
 import { type Embedder } from './embedding.js';
 import { chunkSizeHistogram } from './quality/chunk-visual.js';
