@@ -160,7 +160,7 @@ isError=true; error.message=cannot read "/nonexistent/dsh-library-missing.txt": 
 ## 生态与互操作
 
 - 社区分发与文档：[Gitee 镜像](https://gitee.com/perrylink/dsh-library) · [dshfind 插件页](https://dshfind.com/plugins/PerryLink/dsh-library) · [OpenSSF Scorecard](https://securityscorecards.dev/viewer/?uri=github.com/PerryLink/dsh-library) · [DSH Market](https://dsh.market/) · [生态实测知识库](https://perrylink.github.io/dsh-plugin-guide/)
-- PerryLink 完整插件家族目录见 [插件家族列表](docs/family.md)（总数以 `dsh-kit/data/repos.json` 与 `dsh-family-catalog` 实时数据为准）。
+- PerryLink 完整插件家族目录见 [插件家族列表](docs/family.md)（总数以 `perrylink-dsh-kit/data/repos.json` 与 `dsh-family-catalog` 实时数据为准）。
 
 ## 开发与许可证
 
