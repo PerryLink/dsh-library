@@ -928,8 +928,9 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // INACTIVE_EFFECT and the tool/command registrations would be lost (and a
   // remount would re-open the domain on top of a live one). Stop here instead:
   // the domain effect above already closed the handle with the fiber.
-  const fiber = (ctx as { fiber?: { uid?: number | null; signal?: AbortSignal } }).fiber
-  if (ctx.fiber.uid === null || fiber?.signal?.aborted) return
+  const fiber = (ctx as { fiber?: { isLive?: boolean; uid?: number | null; signal?: AbortSignal } }).fiber
+  const fiberDead = () => (typeof fiber?.isLive === 'boolean' ? !fiber.isLive : ctx.fiber.uid === null) || fiber?.signal?.aborted === true
+  if (fiberDead()) return
   // Observe (never infer) whether this host stamps the `ignorable` envelope:
   // append one audit event on a throwaway session and read the record back.
   // Fail closed to 'unsupported' on any error — the probe must never make the
@@ -948,7 +949,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   } catch {
     adoptMarkerSupport('unsupported')
   }
-  if (ctx.fiber.uid === null || fiber?.signal?.aborted) return
+  if (fiberDead()) return
   const store = new LibraryStore(domain, resolved, deps)
   const services: LibraryServices = { ctx, config: resolved, store }
 
