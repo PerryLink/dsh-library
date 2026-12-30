@@ -916,8 +916,18 @@ function audit(exec: ToolRunContext, type: typeof INJECT_EVENT | typeof PURGE_EV
  * @param config - raw loader config; defaults applied through {@link resolveConfig}.
  */
 export async function apply(ctx: Context, config: Config = {}): Promise<void> {
+  const fiber = (ctx as { fiber?: { isDisposed?: boolean; isLive?: boolean; uid?: number | null; signal?: AbortSignal } }).fiber
+  const fiberDead = () =>
+    fiber?.isDisposed === true ||
+    (typeof fiber?.isLive === 'boolean' ? !fiber.isLive : fiber?.uid === null) ||
+    fiber?.signal?.aborted === true
+  if (fiberDead()) return
   const resolved = resolveConfig(config)
   const { domain, migration } = await openLibraryDomain(ctx)
+  if (fiberDead()) {
+    await domain.close()
+    return
+  }
   if (migration.migrated) {
     ctx.logger('dsh-library').info(`migrated the v1 index to the per-record layout: ${migration.documents} document(s), ${migration.chunks} chunk(s), ${migration.purges} purge record(s)`)
   }
@@ -928,8 +938,6 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // INACTIVE_EFFECT and the tool/command registrations would be lost (and a
   // remount would re-open the domain on top of a live one). Stop here instead:
   // the domain effect above already closed the handle with the fiber.
-  const fiber = (ctx as { fiber?: { isLive?: boolean; uid?: number | null; signal?: AbortSignal } }).fiber
-  const fiberDead = () => (typeof fiber?.isLive === 'boolean' ? !fiber.isLive : ctx.fiber.uid === null) || fiber?.signal?.aborted === true
   if (fiberDead()) return
   // Observe (never infer) whether this host stamps the `ignorable` envelope:
   // append one audit event on a throwaway session and read the record back.
@@ -1112,12 +1120,12 @@ function libraryAddTool(services: LibraryServices) {
   return defineTool({
     name: 'library_add',
     description:
-      'Import a local markdown, plain-text, PDF, or Word .docx document into the dsh-library knowledge base: extract text where needed, chunk it, embed it, and index it under a library name. The file must be readable through the harness filesystem service and stay under the configured size cap. Extraction failures and documents with no extractable text fail the call. Small imports return the document id synchronously. Imports above config maxSyncChunks (or calls with background: true) start a host background job and return {kind: "background", jobId} immediately; follow progress with job_output (or job_list/job_kill), and the completed job result carries the document id later used by library_remove/library_list.',
+      'Import a local markdown, plain-text, PDF, or Word .docx document into the dsh-library knowledge base: extract text where needed, chunk it, embed it, and index it under a library name. The file…',
     parameters: {
       path: { type: 'string' as const, description: 'Path to the .md/.txt/.pdf/.docx file (workspace-relative or absolute).', required: true as const },
       library: { type: 'string' as const, description: 'Target library name (lowercase letters, digits, hyphens).', required: true as const },
       name: { type: 'string' as const, description: 'Optional display name; defaults to the content-derived id.' },
-      background: { type: 'boolean' as const, description: 'Force a host background job and return a job id immediately. Omitted: automatically backgrounded when the document exceeds config maxSyncChunks and ctx.jobs plus an agent owner are available. false: force synchronous import.' },
+      background: { type: 'boolean' as const, description: 'Force a host background job and return a job id immediately. Omitted: automatically backgrounded when the document exceeds config maxSyncChunks and ctx.jobs plus an agent owner are available.' },
     },
     output: {
       schema: {
@@ -1215,7 +1223,7 @@ function libraryRemoveTool(services: LibraryServices) {
   return defineTool({
     name: 'library_remove',
     description:
-      'Remove one document from a dsh-library index and verify the purge: deterministic signatures of the removed content are probed against the remaining chunks, and residue is reported. Returns the purge verdict.',
+      'Remove one document from a dsh-library index and verify the purge: deterministic signatures of the removed content are probed against the remaining chunks, and residue is reported. Returns the…',
     parameters: {
       library: { type: 'string' as const, description: 'Owning library name.', required: true as const },
       documentId: { type: 'string' as const, description: 'Document id from library_add or library_list.', required: true as const },
@@ -1258,7 +1266,7 @@ function libraryListTool(services: LibraryServices) {
   const { store, config } = services
   return defineTool({
     name: 'library_list',
-    description: 'List the documents indexed in one library (or every library when omitted). Without a library filter the result is grouped by library, with the configured one-line description (libraryDescriptions), document/chunk/char totals, and the per-document entries. Metadata only — document text is never returned.',
+    description: 'List the documents indexed in one library (or every library when omitted). Without a library filter the result is grouped by library, with the configured one-line description…',
     parameters: {
       library: { type: 'string' as const, description: 'Optional library name filter.' },
     },
@@ -1317,6 +1325,7 @@ function libraryListTool(services: LibraryServices) {
         return [{ type: 'text' as const, text: lines.join('\n') }]
       },
     },
+    isConcurrencySafe: () => true,
     async execute(args) {
       const parsed = args as { library?: string }
       const entries = store.list(parsed.library)
@@ -1346,13 +1355,13 @@ function librarySearchTool(services: LibraryServices) {
   return defineTool({
     name: 'library_search',
     description:
-      'Search a dsh-library index: hybrid semantic+keyword ranking, diversity re-rank, relevance filter, and lost-in-the-middle avoidance. Each hit carries a source marker ([1]...[n] over the result page). With inject: true the result page is injected into the calling agent (config injection.enabled) and logged as a library/inject session event.',
+      'Search a dsh-library index: hybrid semantic+keyword ranking, diversity re-rank, relevance filter, and lost-in-the-middle avoidance. Each hit carries a source marker ([1]...[n] over the result…',
     parameters: {
       query: { type: 'string' as const, description: 'The search query.', required: true as const },
       library: { type: 'string' as const, description: 'Library to search.', required: true as const },
       topK: { type: 'integer' as const, description: 'Result cap; defaults to the configured search.topK.' },
       inject: { type: 'boolean' as const, description: 'Inject the result page into the calling agent (default false).' },
-      citeHint: { type: 'boolean' as const, description: 'When injecting, add a citable source line per result (document name, chunk position, stable id) and a trailing "keep [n] citations" hint appended after truncation. Does not change the returned result shape.' },
+      citeHint: { type: 'boolean' as const, description: 'When injecting, add a citable source line per result (document name, chunk position, stable id) and a trailing "keep [n] citations" hint appended after truncation. Does not change the returned…' },
     },
     output: {
       schema: {
@@ -1389,6 +1398,7 @@ function librarySearchTool(services: LibraryServices) {
         return [{ type: 'text' as const, text: lines.join('\n') }]
       },
     },
+    isConcurrencySafe: (args) => (args as { inject?: boolean } | undefined)?.inject !== true,
     async execute(args, exec) {
       const parsed = args as { query: string; library: string; topK?: number; inject?: boolean; citeHint?: boolean }
       const hits = await store.search(parsed.library, parsed.query, parsed.topK)
@@ -1442,7 +1452,7 @@ function libraryCiteCheckTool(services: LibraryServices) {
   return defineTool({
     name: 'library_cite_check',
     description:
-      'Verify the [n] citations in an answer against the library: the sources are the search result page for the given query (the same pipeline library_search runs), and each citation is checked with a fuzzy token match AND a semantic similarity against its chunk. Returns one verdict per citation.',
+      'Verify the [n] citations in an answer against the library: the sources are the search result page for the given query (the same pipeline library_search runs), and each citation is checked with…',
     parameters: {
       library: { type: 'string' as const, description: 'Library the citations should point into.', required: true as const },
       query: { type: 'string' as const, description: 'The query whose result page the answer cites.', required: true as const },
@@ -1485,6 +1495,7 @@ function libraryCiteCheckTool(services: LibraryServices) {
         return [{ type: 'text' as const, text: lines.join('\n') }]
       },
     },
+    isConcurrencySafe: () => true,
     async execute(args) {
       const parsed = args as { library: string; query: string; answer: string }
       return { ok: true as const, ...(await store.citeCheck(parsed.library, parsed.query, parsed.answer)) }
@@ -1498,7 +1509,7 @@ function libraryDiagnoseTool(services: LibraryServices) {
   return defineTool({
     name: 'library_diagnose',
     description:
-      'Diagnose one library: chunk-size histogram, near-duplicate chunk pairs, a self-retrieval probe (sampled chunks searched with their own text), and the lost-in-the-middle penalty over the ranked chunk list.',
+      'Diagnose one library: chunk-size histogram, near-duplicate chunk pairs, a self-retrieval probe (sampled chunks searched with their own text), and the lost-in-the-middle penalty over the ranked…',
     parameters: {
       library: { type: 'string' as const, description: 'Library to diagnose.', required: true as const },
     },
@@ -1551,6 +1562,7 @@ function libraryDiagnoseTool(services: LibraryServices) {
         return [{ type: 'text' as const, text: `Library ${report.library}: ${report.documents} document(s), ${report.chunks} chunk(s), mean chunk ${Math.round(report.histogram.meanChars)} chars, ${report.duplicatePairs} duplicate pair(s), self-retrieval ${report.selfRetrieval.topKHit}/${report.selfRetrieval.probes}, middle penalty ${report.middlePenalty.toFixed(2)}.` }]
       },
     },
+    isConcurrencySafe: () => true,
     async execute(args) {
       const parsed = args as { library: string }
       const report = await store.diagnose(parsed.library)
