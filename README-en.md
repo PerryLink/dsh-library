@@ -9,6 +9,8 @@
 **Turn local Markdown, text, PDF, and Word documents into a citable, verifiable retrieval library.**
 *把本地 Markdown、纯文本、PDF 与 Word 文档变成带引用编号、可逐条核验的检索库。*
 
+[简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
+
 <!-- automd:compat -->
 DSH `>=0.4.0-rc.1 <0.5.0-0` (verified `v0.4.0-rc.1`) · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · Community plugin, unaffiliated with DeepSeek · [简体中文](README.md) | English
 <!-- /automd:compat -->
